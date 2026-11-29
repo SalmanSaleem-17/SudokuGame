@@ -6,12 +6,10 @@ import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 're
 import { ALTERNATE_MODES } from '../../game/alternate';
 import { dateKeyOf } from '../../game/daily';
 import { LEVEL_COUNT } from '../../game/levels';
-import { DAILY_GIFT_CREDITS } from '../../game/rewards';
 import { listPlayNowSaves } from '../../game/savedGames';
-import { appStore, isDailyGiftReady, watchAdForDailyGift } from '../../state/app';
+import { appStore } from '../../state/app';
 import { useStore } from '../../state/store';
-import { promptForAd } from '../../ui/adPrompt';
-import { BoardArt, DeskCalendar, LevelPath, PencilTiles, Rays, Stopwatch, VariantThumb, type VariantKind } from '../../ui/art';
+import { BoardArt, CoinIcon, DeskCalendar, LevelPath, PencilTiles, Rays, Stopwatch, VariantThumb, type VariantKind } from '../../ui/art';
 import { Wordmark } from '../../ui/Brand';
 import { Screen, type IconName } from '../../ui/controls';
 import { useScreenFocused } from '../../ui/hooks';
@@ -29,7 +27,7 @@ const MORE_MODES: { label: string; icon: IconName; tint: string; href: Href }[] 
   { label: 'Weekly Challenge', icon: 'trophy', tint: '#F2A81D', href: '/weekly' },
   { label: 'Mini Sudoku', icon: 'grid', tint: colors.good, href: { pathname: '/alternate', params: { mode: 'mini' } } },
   { label: 'Challenge a Friend', icon: 'people', tint: colors.orange, href: '/challenge' },
-  { label: 'Practice', icon: 'school', tint: colors.blue, href: '/practice' },
+  { label: 'Learn and Practice', icon: 'school', tint: colors.blue, href: '/learn' },
 ];
 
 /** Content never grows wider than this, so tablets and unfolded phones keep the phone layout. */
@@ -43,7 +41,7 @@ export default function HomeScreen() {
   const mini = useStore(appStore, (s) => s.miniClassic);
   const daily = useStore(appStore, (s) => s.sessions.daily);
   const dailyCompleted = useStore(appStore, (s) => s.dailyCompleted);
-  const credits = useStore(appStore, (s) => s.credits);
+  const coins = useStore(appStore, (s) => s.coins);
   const levelStars = useStore(appStore, (s) => s.levelStars);
   const levelsCleared = Object.values(levelStars).reduce((sum, stars) => sum + stars.filter((earned) => earned > 0).length, 0);
   const levelsTotal = Object.keys(levelStars).length * LEVEL_COUNT;
@@ -55,7 +53,8 @@ export default function HomeScreen() {
   const content = Math.min(width, MAX_WIDTH) - spacing.lg * 2;
   // Large type follows the width too, between a readable minimum and the designed size.
   const scaled = (size: number) => Math.round(Math.min(size, Math.max(size * 0.74, (content / 358) * size)));
-  const shortcut = 44;
+  // The four shortcuts and the gaps between them shrink on narrow phones so the row never runs off the screen.
+  const shortcut = content < 300 ? 38 : content < 344 ? 40 : 44;
   const narrow = content < 344;
   const bannerHeight = Math.round(content * 0.26);
   const thumb = Math.floor(content * 0.175);
@@ -65,25 +64,16 @@ export default function HomeScreen() {
     : 'Today’s challenge';
   const saves = listPlayNowSaves(classic, mini);
   const savedDetail = saves.length === 0 ? 'None yet' : saves.length === 1 ? saves[0].title : `${saves.length} puzzles`;
-  const giftDay = useStore(appStore, (s) => s.giftDay);
-  const canRequestAds = useStore(appStore, (s) => s.ads.canRequestAds);
-  const giftReady = canRequestAds && isDailyGiftReady(giftDay);
-  // The ad starts only if the player chooses it in this prompt.
-  const offerGift = () => promptForAd({
-    title: 'Daily gift',
-    message: `Watch one ad to get ${DAILY_GIFT_CREDITS} hint credits. You can do this once a day.`,
-    watch: watchAdForDailyGift,
-    earned: `${DAILY_GIFT_CREDITS} hint credits added. A new gift is ready tomorrow.`,
-    lost: 'no credits were added',
-  });
 
   return (
     <Screen back={false}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Wordmark size={content < 300 ? 36 : 40} />
-          <View style={styles.shortcuts}>
+          <Wordmark size={content < 300 ? 31 : content < 344 ? 36 : 40} />
+          <View style={[styles.shortcuts, content < 300 ? styles.shortcutsTight : content < 344 && styles.shortcutsClose]}>
+            <Shortcut size={shortcut} art={<CoinIcon size={Math.round(shortcut * 0.56)} />} label={`Coins, ${coins}`} onPress={() => router.push('/coins')} />
             <Shortcut size={shortcut} glyph="?" label="How to Play" onPress={() => router.push('/how-to-play')} />
+            <Shortcut size={shortcut} icon="stats-chart" label="Your Progress" onPress={() => router.push('/statistics')} />
             <Shortcut size={shortcut} icon="trophy" label="Achievements" onPress={() => router.push('/achievements')} />
           </View>
         </View>
@@ -227,26 +217,18 @@ export default function HomeScreen() {
             <Ionicons name="cloud-offline-outline" size={19} color={colors.text} />
             <Text style={styles.footerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Works offline</Text>
           </View>
-          {giftReady && (
-            <>
-              <View style={styles.rule} />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Daily gift"
-                accessibilityHint={`Offers one optional ad for ${DAILY_GIFT_CREDITS} hint credits`}
-                hitSlop={8}
-                onPress={offerGift}
-                style={({ pressed }) => [styles.footerItem, pressed && styles.pressed]}>
-                <Ionicons name="gift" size={19} color={colors.accent} />
-                <Text style={styles.footerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>Daily gift</Text>
-              </Pressable>
-            </>
-          )}
           <View style={styles.rule} />
-          <View style={styles.footerItem}>
-            <Ionicons name="bulb-outline" size={19} color={colors.orange} />
-            <Text style={styles.footerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{credits} hint {credits === 1 ? 'credit' : 'credits'}</Text>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${coins} ${coins === 1 ? 'coin' : 'coins'}`}
+            accessibilityHint="Opens Coins: earn more, buy hints, extra undos and board themes"
+            hitSlop={8}
+            onPress={() => router.push('/coins')}
+            style={({ pressed }) => [styles.footerItem, pressed && styles.pressed]}>
+            <CoinIcon size={20} />
+            <Text style={[styles.footerText, styles.footerCoins]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{coins.toLocaleString('en-US')} {coins === 1 ? 'coin' : 'coins'}</Text>
+            <Ionicons name="chevron-forward" size={15} color={colors.text} />
+          </Pressable>
         </View>
       </ScrollView>
     </Screen>
@@ -254,8 +236,10 @@ export default function HomeScreen() {
 }
 
 /** One of the four soft square buttons beside the wordmark. */
-function Shortcut({ icon, glyph, label, size, onPress }: {
+function Shortcut({ icon, glyph, art, label, size, onPress }: {
   icon?: IconName;
+  /** A drawn picture instead of an icon. */
+  art?: ReactNode;
   /** A character drawn in the game typeface instead of an icon. */
   glyph?: string;
   label: string;
@@ -270,6 +254,7 @@ function Shortcut({ icon, glyph, label, size, onPress }: {
       hitSlop={(TOUCH - size) / 2}
       onPress={onPress}
       style={({ pressed }) => [styles.shortcut, { width: size, height: size }, pressed && styles.pressed]}>
+      {art}
       {icon && <Ionicons name={icon} size={Math.round(size * 0.52)} color={colors.text} />}
       {glyph && <Text allowFontScaling={false} style={[styles.shortcutGlyph, { fontSize: Math.round(size * 0.62), lineHeight: Math.round(size * 0.74) }]}>{glyph}</Text>}
     </Pressable>
@@ -367,6 +352,8 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs, marginBottom: 2 },
   shortcuts: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0 },
+  shortcutsClose: { gap: 6 },
+  shortcutsTight: { gap: spacing.xs },
   shortcut: { alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.surfaceHigh },
   shortcutGlyph: { fontWeight: '700', color: colors.text, includeFontPadding: false },
 
@@ -437,5 +424,6 @@ const styles = StyleSheet.create({
 
   footer: { minHeight: TOUCH, justifyContent: 'space-evenly', paddingHorizontal: spacing.sm, gap: spacing.xs },
   footerItem: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 28 },
+  footerCoins: { fontWeight: '700' },
   footerText: { flexShrink: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: colors.text },
 });

@@ -3,10 +3,12 @@ export const BOARD_THEMES = [
   'midnight', 'forest', 'ocean',
   'lavender', 'rose', 'sunset',
   'slate', 'sand', 'mint',
+  'amber', 'arctic', 'sakura',
+  'emerald', 'royal', 'aurora',
 ] as const;
 export type BoardTheme = (typeof BOARD_THEMES)[number];
 
-/** Always available, including the light and high-contrast boards. The others unlock with one ad each. */
+/** Always available, including the light and high-contrast boards. The others are bought with coins (see game/coins). */
 export const FREE_BOARD_THEMES: readonly BoardTheme[] = ['charcoal', 'light', 'contrast'];
 
 /** A theme can be used when it is free, already unlocked, or the one currently selected. */

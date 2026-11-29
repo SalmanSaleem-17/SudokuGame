@@ -5,8 +5,9 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../engine/grader';
 import {
-  LEVEL_BOARD_SIZES, LEVEL_COUNT, LEVEL_REWARD_INTERVAL, LEVEL_TIMES, MAX_EXTRA_MISTAKES, formatLimit, isLevelUnlocked, levelRules, nextLevel, totalStars,
+  LEVEL_BOARD_SIZES, LEVEL_COUNT, LEVEL_TIMES, MAX_EXTRA_MISTAKES, formatLimit, isLevelUnlocked, levelRules, nextLevel, totalStars,
 } from '../game/levels';
+import { LEVEL_CLEAR_COINS } from '../game/coins';
 import { miniClassicStatus } from '../game/miniClassic';
 import { miniModeForDifficulty } from '../game/playFormat';
 import { getSessionFailure } from '../game/session';
@@ -46,7 +47,8 @@ export default function LevelsScreen() {
   const times = LEVEL_TIMES[difficulty];
   const size = LEVEL_BOARD_SIZES[difficulty];
   const resuming = inProgress?.difficulty === difficulty && inProgress.number === number;
-  const reward = number % LEVEL_REWARD_INTERVAL === 0 && stars[number - 1] === 0;
+  // A level pays coins the first time it is cleared.
+  const reward = stars[number - 1] === 0;
   const cleared = stars.filter((earned) => earned > 0).length;
 
   const play = () => {
@@ -135,7 +137,7 @@ export default function LevelsScreen() {
             <Rule icon="grid-outline" tint={colors.text} text={`${size} × ${size}`} label={`${size} by ${size} board`} />
             <Rule icon="timer-outline" tint={colors.orange} text={formatLimit(rules.timeLimitSec)} label={`Time limit ${formatLimit(rules.timeLimitSec)}`} />
             <Rule icon="warning" tint={colors.orange} text={`${rules.mistakeLimit} mistakes`} label={`Mistake limit ${rules.mistakeLimit}`} />
-            {reward && <Rule icon="bulb" tint={colors.orange} text="+2 credits" label="First clear pays 2 hint credits" />}
+            {reward && <Rule icon="add-circle" tint={colors.orange} text={`${LEVEL_CLEAR_COINS} coins`} label={`First clear pays ${LEVEL_CLEAR_COINS} coins`} />}
           </View>
         </View>
         <Button

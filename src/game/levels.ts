@@ -12,8 +12,6 @@ import type { SessionLevel } from './session';
 export const LEVEL_COUNT = 30;
 /** Each ad adds one mistake; this caps how many a single attempt can add. */
 export const MAX_EXTRA_MISTAKES = 2;
-/** Clearing every fifth level for the first time pays a credit reward. */
-export const LEVEL_REWARD_INTERVAL = 5;
 
 /** Seconds allowed per difficulty, and the times that earn three and two stars. */
 export const LEVEL_TIMES: Record<Difficulty, { limitSec: number; threeStarSec: number; twoStarSec: number }> = {

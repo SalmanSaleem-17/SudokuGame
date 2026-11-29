@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DAILY_COINS, STARTING_COINS } from '../src/game/coins';
 import { puzzlesOf } from '../src/data/pool';
 import { decodeChallenge, encodeChallengeScore, decodeChallengeScore } from '../src/game/challenge';
 import { MINI_CLASSIC_KEY, createMiniClassic, enterMiniClassic, miniClassicStatus, readMiniClassic } from '../src/game/miniClassic';
@@ -50,8 +51,8 @@ describe('startup migration', () => {
     await initApp();
 
     expect(appStore.getState()).toMatchObject({
-      // Two saved credits plus one for the recovered Daily Puzzle, finished on its own date.
-      ready: true, loadError: null, sessions: { classic: active, daily: null }, credits: 3,
+      // Two saved coins, the starting coins, and the recovered Daily Puzzle, finished on its own date.
+      ready: true, loadError: null, sessions: { classic: active, daily: null }, coins: 2 + STARTING_COINS + DAILY_COINS,
       settings: { boardTheme: 'light' }, dailyCompleted: ['2026-11-22', '2026-11-23'],
     });
     expect(await listCompletions()).toMatchObject([

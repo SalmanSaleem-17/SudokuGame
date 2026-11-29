@@ -91,6 +91,48 @@ export const BOARD_PALETTES = {
     matchText: '#153F70', notes: '#4F6359', error: '#8A2440', errorCell: '#FADFE4',
     hintCell: '#EAE2F9', hint: '#5E3E90',
   },
+  amber: {
+    frame: '#6B4A0E', line: '#D9B86A', cell: '#FFF6DC', alternate: '#FCEBC0',
+    peer: '#F7DFA0', match: '#D6E4FA', selected: '#E39A12', selection: '#4A3000',
+    selectedText: '#231703', selectedError: '#7F1632', text: '#3A2A08', entry: '#1F5A8A',
+    matchText: '#17406F', notes: '#7A6436', error: '#A31515', errorCell: '#FBD9D3',
+    hintCell: '#E9E0F7', hint: '#5F3F8F',
+  },
+  arctic: {
+    frame: '#1D4A6B', line: '#93BBD6', cell: '#F2FAFF', alternate: '#E3F2FB',
+    peer: '#CFE7F6', match: '#BFD7FA', selected: '#2A8CC9', selection: '#0C3350',
+    selectedText: '#FFFFFF', selectedError: '#FFD3CC', text: '#12314A', entry: '#1763A6',
+    matchText: '#0F3A7A', notes: '#4F6F86', error: '#B3261E', errorCell: '#FBDDE0',
+    hintCell: '#FDEBC4', hint: '#8A4B00',
+  },
+  sakura: {
+    frame: '#8A3B5E', line: '#E8AFC6', cell: '#FFF0F5', alternate: '#FDE1EB',
+    peer: '#F9CFDF', match: '#D9E0FB', selected: '#E0568C', selection: '#5E1838',
+    selectedText: '#FFFFFF', selectedError: '#FFE0A8', text: '#42162B', entry: '#A8327A',
+    matchText: '#1D3478', notes: '#8C5C72', error: '#A31515', errorCell: '#FFD6C6',
+    hintCell: '#E3F1DC', hint: '#2F6B2A',
+  },
+  emerald: {
+    frame: '#06281C', line: '#3F8C6C', cell: '#0F5A40', alternate: '#12654A',
+    peer: '#1B7A5A', match: '#0E7F86', selected: '#F6C453', selection: '#FFF0BE',
+    selectedText: '#1A1405', selectedError: '#8A1230', text: '#FFFFFF', entry: '#BFF3D6',
+    matchText: '#FFFFFF', notes: '#B5DEC9', error: '#FFC2C8', errorCell: '#6A2A35',
+    hintCell: '#3D4F86', hint: '#DCE4FF',
+  },
+  royal: {
+    frame: '#1C0F3D', line: '#6A55B0', cell: '#35207A', alternate: '#3C2688',
+    peer: '#4A32A0', match: '#5A48D0', selected: '#FFC64A', selection: '#FFF0B8',
+    selectedText: '#1A1405', selectedError: '#8A1230', text: '#FFFFFF', entry: '#E3C9FF',
+    matchText: '#FFFFFF', notes: '#C9BDEE', error: '#FFA3B4', errorCell: '#6A2550',
+    hintCell: '#1F5F6B', hint: '#C9F4FA',
+  },
+  aurora: {
+    frame: '#050B1F', line: '#2F6F7F', cell: '#0B2A3A', alternate: '#0E3346',
+    peer: '#154A5E', match: '#4B3FA8', selected: '#7CF0C0', selection: '#E6FFF4',
+    selectedText: '#06261A', selectedError: '#7F1632', text: '#F2FBFF', entry: '#9BE8F5',
+    matchText: '#FFFFFF', notes: '#A9CFDA', error: '#FFA9B8', errorCell: '#5A2140',
+    hintCell: '#3A2F7A', hint: '#D9CCFF',
+  },
 } satisfies Record<BoardTheme, Record<string, string>>;
 
 export type BoardPalette = (typeof BOARD_PALETTES)[BoardTheme];
@@ -108,6 +150,12 @@ export const BOARD_THEME_NAMES: Record<BoardTheme, string> = {
   slate: 'Slate',
   sand: 'Sand',
   mint: 'Mint',
+  amber: 'Amber',
+  arctic: 'Arctic',
+  sakura: 'Sakura',
+  emerald: 'Emerald',
+  royal: 'Royal',
+  aurora: 'Aurora',
 };
 
 export function useBoardPalette(): BoardPalette {

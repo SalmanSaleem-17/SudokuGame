@@ -6,14 +6,14 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import type { IconName } from './controls';
 import { haptic } from './hooks';
 import { Text } from './Text';
-import { colors, spacing, TOUCH } from './theme';
+import { colors, gradients, spacing, TOUCH } from './theme';
 
 /** Each tab's icon: outlined at rest, filled when it is the open tab. Keyed by route name. */
 const TAB_ICONS: Record<string, { rest: IconName; open: IconName }> = {
   index: { rest: 'play', open: 'play' },
   variants: { rest: 'grid-outline', open: 'grid' },
   challenges: { rest: 'trophy-outline', open: 'trophy' },
-  statistics: { rest: 'stats-chart', open: 'stats-chart' },
+  learn: { rest: 'book-outline', open: 'book' },
   settings: { rest: 'settings-outline', open: 'settings' },
 };
 
@@ -58,9 +58,9 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
               accessibilityState={{ selected: open }}
               onPress={press}
               style={({ pressed }) => [styles.tab, pressed && !open && styles.pressed]}>
-              {/* The open tab sits on a soft blue tile that holds both its icon and its name. */}
+              {/* The open tab sits on a blue tile that holds both its icon and its name. */}
               <View style={[styles.tile, open && styles.tileOpen]}>
-                <Ionicons name={open ? icons.open : icons.rest} size={23} color={open ? colors.accent : colors.text} />
+                <Ionicons name={open ? icons.open : icons.rest} size={23} color={open ? colors.onAccent : colors.text} />
                 <Text allowFontScaling={false} style={[styles.label, open && styles.labelOpen]} numberOfLines={1}>{label}</Text>
               </View>
             </Pressable>
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   tab: { flex: 1, minHeight: TOUCH + 16, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },
   pressed: { opacity: 0.7 },
   tile: { alignSelf: 'stretch', flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2, marginHorizontal: 1, borderRadius: 16 },
-  tileOpen: { backgroundColor: colors.accentSoft },
+  tileOpen: { backgroundColor: colors.accent, backgroundImage: gradients.primary },
   label: { fontSize: 12, lineHeight: 15, fontWeight: '600', color: colors.text },
-  labelOpen: { fontWeight: '700', color: colors.accent },
+  labelOpen: { fontWeight: '700', color: colors.onAccent },
 });

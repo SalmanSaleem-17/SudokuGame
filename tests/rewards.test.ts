@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MockAdProvider } from '../src/ads/mockProvider';
-import { CREDITS_PER_REWARD, RewardController, RewardOutcome } from '../src/ads/rewardController';
+import { COINS_PER_REWARD, RewardController, RewardOutcome } from '../src/ads/rewardController';
 import { UnavailableAdProvider } from '../src/ads/types';
 import puzzles from '../src/data/puzzles.json';
 import type { PuzzleRecord } from '../src/engine/pool';
+import { HINT_COST } from '../src/game/coins';
 import { evaluateHint, withHintRevealed } from '../src/game/hintAccess';
 import { createSession, enterDigit } from '../src/game/session';
 import { Repository } from '../src/storage/repository';
@@ -20,7 +21,7 @@ async function setup(options: ConstructorParameters<typeof MockAdProvider>[0] = 
   const attemptIds: string[] = [];
   const controller = new RewardController({
     provider,
-    ledger: { grant: (id, credits) => repo.grantReward(id, credits, 1) },
+    ledger: { grant: (id, coins) => repo.grantReward(id, coins, 1) },
     newAttemptId: () => {
       const id = `attempt-${++attempt}`;
       attemptIds.push(id);
@@ -44,7 +45,7 @@ afterEach(() => {
 });
 
 describe('rewarded ads', () => {
-  it('grants exactly two credits for one earned reward', async () => {
+  it('grants the standard coins for one earned reward', async () => {
     const { repo, provider, controller, balances } = await setup();
     const result = controller.watchAd();
     expect(controller.getState().phase).toBe('loading');
@@ -53,10 +54,10 @@ describe('rewarded ads', () => {
     provider.lastRequest.emit('earned');
     provider.lastRequest.emit('closed');
     await settle();
-    expect(await result).toEqual({ kind: 'earned', credits: 2, balance: 2 });
-    expect(CREDITS_PER_REWARD).toBe(2);
-    expect(await repo.getCredits()).toBe(2);
-    expect(balances).toEqual([2]);
+    expect(await result).toEqual({ kind: 'earned', coins: COINS_PER_REWARD, balance: COINS_PER_REWARD });
+    expect(COINS_PER_REWARD).toBe(15);
+    expect(await repo.getCoins()).toBe(COINS_PER_REWARD);
+    expect(balances).toEqual([COINS_PER_REWARD]);
     expect(controller.getState()).toMatchObject({ phase: 'idle', lastOutcome: { kind: 'earned' } });
     expect(provider.lastRequest.released).toBe(true);
   });
@@ -66,11 +67,11 @@ describe('rewarded ads', () => {
     const result = controller.watchAd();
     provider.lastRequest.emit('opened');
     await settle();
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
     provider.lastRequest.emit('closed'); // dismissed early
     expect(await result).toEqual({ kind: 'dismissed' });
     await vi.advanceTimersByTimeAsync(10000);
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
     expect(provider.lastRequest.released).toBe(true);
   });
 
@@ -85,16 +86,16 @@ describe('rewarded ads', () => {
     ad.emit('closed');
     ad.emit('closed');
     await settle();
-    expect(await result).toMatchObject({ kind: 'earned', balance: 2 });
-    expect(await repo.getCredits()).toBe(2);
-    expect(balances).toEqual([2]);
+    expect(await result).toMatchObject({ kind: 'earned', balance: COINS_PER_REWARD });
+    expect(await repo.getCoins()).toBe(COINS_PER_REWARD);
+    expect(balances).toEqual([COINS_PER_REWARD]);
   });
 
   it('cannot double-grant even if the same grant id reaches storage twice', async () => {
     const { repo } = await setup();
     expect(await repo.grantReward('same-attempt', 2, 1)).toEqual({ granted: true, balance: 2 });
     expect(await repo.grantReward('same-attempt', 2, 2)).toEqual({ granted: false, balance: 2 });
-    expect(await repo.getCredits()).toBe(2);
+    expect(await repo.getCoins()).toBe(2);
   });
 
   it('handles the reward arriving after the close event', async () => {
@@ -108,8 +109,8 @@ describe('rewarded ads', () => {
     expect(ad.released).toBe(false);
     ad.emit('earned');
     await settle();
-    expect(await repo.getCredits()).toBe(2);
-    expect(controller.getState().lastOutcome).toMatchObject({ kind: 'earned', balance: 2 });
+    expect(await repo.getCoins()).toBe(COINS_PER_REWARD);
+    expect(controller.getState().lastOutcome).toMatchObject({ kind: 'earned', balance: COINS_PER_REWARD });
     expect(ad.released).toBe(true);
   });
 
@@ -124,7 +125,7 @@ describe('rewarded ads', () => {
       await result;
     }
     expect(new Set(attemptIds).size).toBe(3);
-    expect(await repo.getCredits()).toBe(6);
+    expect(await repo.getCoins()).toBe(COINS_PER_REWARD * 3);
   });
 
   it('blocks rapid taps and simultaneous shows', async () => {
@@ -141,7 +142,7 @@ describe('rewarded ads', () => {
     await settle();
     await first;
     expect(provider.requests).toHaveLength(1);
-    expect(await repo.getCredits()).toBe(2);
+    expect(await repo.getCoins()).toBe(COINS_PER_REWARD);
   });
 
   it.each([
@@ -156,7 +157,7 @@ describe('rewarded ads', () => {
     expect(await result).toEqual({ kind: 'failed', reason });
     expect(controller.getState()).toEqual({ phase: 'idle', lastOutcome: { kind: 'failed', reason } });
     expect(provider.lastRequest.released).toBe(true);
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
     // A later attempt needs a new opt-in and makes a new request; nothing retried by itself.
     await vi.advanceTimersByTimeAsync(60000);
     expect(provider.requests).toHaveLength(1);
@@ -175,7 +176,7 @@ describe('rewarded ads', () => {
     ad.emit('closed');
     await settle();
     expect(controller.getState().phase).toBe('idle');
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
   });
 
   it('does not time out an ad that is already on screen', async () => {
@@ -199,22 +200,22 @@ describe('rewarded ads', () => {
     provider.setState({ canRequestAds: true });
     await vi.advanceTimersByTimeAsync(60000);
     expect(provider.requests).toHaveLength(0);
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
   });
 
   it('makes no request when the ad SDK is absent', async () => {
     const repo = await Repository.open(nodeDriver(createMemoryDb()));
     const controller = new RewardController({
       provider: new UnavailableAdProvider(),
-      ledger: { grant: (id, credits) => repo.grantReward(id, credits, 1) },
+      ledger: { grant: (id, coins) => repo.grantReward(id, coins, 1) },
       newAttemptId: () => 'x',
       onBalance: () => undefined,
     });
     expect(await controller.watchAd()).toEqual({ kind: 'failed', reason: 'unsupported' });
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
   });
 
-  it('reports a storage failure instead of pretending credits were added', async () => {
+  it('reports a storage failure instead of pretending coins were added', async () => {
     const provider = new MockAdProvider();
     const controller = new RewardController({
       provider,
@@ -241,12 +242,12 @@ describe('rewarded ads', () => {
     const result = controller.watchAd();
     await vi.advanceTimersByTimeAsync(3000);
     expect(await result).toMatchObject({ kind: 'earned' });
-    expect(await repo.getCredits()).toBe(2);
+    expect(await repo.getCoins()).toBe(COINS_PER_REWARD);
   });
 });
 
 describe('earning online, spending offline', () => {
-  it('spends an earned credit with no ad provider involved, leaving the puzzle intact', async () => {
+  it('spends an earned coin with no ad provider involved, leaving the puzzle intact', async () => {
     const { repo, provider, controller } = await setup();
     let session = createSession(POOL[0], 'classic', 'c1', 1);
     session = { ...session, elapsedMs: 41000 };
@@ -259,24 +260,24 @@ describe('earning online, spending offline', () => {
     provider.lastRequest.emit('closed');
     await settle();
     const outcome: RewardOutcome = await watching;
-    expect(outcome).toMatchObject({ kind: 'earned', balance: 2 });
+    expect(outcome).toMatchObject({ kind: 'earned', balance: COINS_PER_REWARD });
     // The ad changed nothing about the puzzle.
     expect((await repo.loadSessions()).classic).toEqual(session);
 
     // Offline from here on: only local storage is touched.
     provider.setState({ canRequestAds: false });
-    const free = evaluateHint(session, 2);
+    const free = evaluateHint(session, await repo.getWallet());
     if (free.kind !== 'available') throw new Error('expected free hint');
     session = withHintRevealed(session, free.hint, free.cost);
-    await repo.spendHint(session, free.cost, 2);
+    await repo.spendHint(session, free.cost, HINT_COST, 2);
     const { cell, digit } = free.hint.result.steps.at(-1)!.placement!;
     session = enterDigit(session, cell, digit, { smartNotes: true });
 
-    const paid = evaluateHint(session, await repo.getCredits());
-    expect(paid).toMatchObject({ kind: 'available', cost: 'credit' });
+    const paid = evaluateHint(session, await repo.getWallet());
+    expect(paid).toMatchObject({ kind: 'available', cost: 'coins' });
     if (paid.kind !== 'available') return;
-    const result = await repo.spendHint(withHintRevealed(session, paid.hint, paid.cost), paid.cost, 3);
-    expect(result).toEqual({ charged: true, balance: 1 });
+    const result = await repo.spendHint(withHintRevealed(session, paid.hint, paid.cost), paid.cost, HINT_COST, 3);
+    expect(result).toMatchObject({ charged: true, balance: COINS_PER_REWARD - HINT_COST });
     expect(provider.requests).toHaveLength(1);
   });
 });

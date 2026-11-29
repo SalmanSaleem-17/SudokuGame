@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } f
 
 import { DAILY_POOL } from '../data/pool';
 import { DIFFICULTY_NAMES } from '../engine/grader';
+import { STREAK_COINS } from '../game/coins';
 import { dailyPuzzleFor, dateKeyOf, monthGrid, parseDateKey, resolveDaily } from '../game/daily';
 import { currentStreak, repairableDay } from '../game/streak';
 import { appStore, clearRewardOutcome, getDailyCompletion, startDaily, watchAdToRepairStreak } from '../state/app';
@@ -154,7 +155,7 @@ export default function DailyScreen() {
           <View style={styles.streakGift}>
             <Ionicons name="gift" size={30} color={colors.orange} />
             <Text style={styles.streakText}>
-              Every 7th consecutive day earns <Text style={styles.streakReward}>3 hint credits.</Text>
+              Every 7th consecutive day earns <Text style={styles.streakReward}>{STREAK_COINS} coins.</Text>
             </Text>
           </View>
         </Card>

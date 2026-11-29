@@ -1,12 +1,13 @@
 /**
- * Rewards earned by playing: experience points, player levels and hint credits.
- * Pure rules only. Every credit reward has a stable id, and storage grants each id at
+ * Rewards earned by playing: experience points, player levels and coins.
+ * Pure rules only. Every coin reward has a stable id, and storage grants each id at
  * most once, so replaying, restoring or resetting can never pay the same reward twice.
+ * The amounts are in game/coins.
  */
 import type { Difficulty } from '../engine/grader';
 import { achievementsFor, isEarned, type AchievementResult } from './achievements';
+import { DAILY_COINS, LEVEL_CLEAR_COINS, STREAK_COINS, WEEKLY_COINS } from './coins';
 import { weeklyProgress } from './events';
-import { LEVEL_REWARD_INTERVAL } from './levels';
 import { isMiniResult } from './playFormat';
 import { currentStreak, isOnTime, streakDays, type DailyResult } from './streak';
 import { parseDateKey } from './daily';
@@ -15,12 +16,9 @@ export interface RewardResult extends AchievementResult, DailyResult {
   sessionId: string;
 }
 
-/** Hint credits from the daily gift: one optional ad per local day. */
-export const DAILY_GIFT_CREDITS = 3;
-
 export interface RewardGrant {
   id: string;
-  credits: number;
+  coins: number;
   label: string;
 }
 
@@ -52,7 +50,7 @@ export function playerLevel(xp: number) {
 export const STREAK_REWARD_INTERVAL = 7;
 
 /**
- * The credit rewards a newly finished game has earned. `before` is every earlier
+ * The coin rewards a newly finished game has earned. `before` is every earlier
  * completion; `repaired` is the list of repaired streak days.
  */
 export function rewardsForCompletion(
@@ -65,33 +63,28 @@ export function rewardsForCompletion(
   const { slot, dateKey, difficulty, level } = completion;
 
   if (slot === 'daily' && dateKey && isOnTime(dateKey, completion.completedAt)) {
-    grants.push({ id: `daily:${dateKey}`, credits: 1, label: 'Daily Puzzle' });
+    grants.push({ id: `daily:${dateKey}`, coins: DAILY_COINS, label: 'Daily Puzzle' });
     const streak = currentStreak(streakDays(after, repaired), parseDateKey(dateKey));
     if (streak > 0 && streak % STREAK_REWARD_INTERVAL === 0) {
-      grants.push({ id: `streak:${dateKey}`, credits: 3, label: `${streak}-day streak` });
+      grants.push({ id: `streak:${dateKey}`, coins: STREAK_COINS, label: `${streak}-day streak` });
     }
   }
 
-  if (slot === 'level' && level !== undefined && level % LEVEL_REWARD_INTERVAL === 0 &&
+  // Every level pays once, the first time it is cleared.
+  if (slot === 'level' && level !== undefined &&
     !before.some((earlier) => earlier.slot === 'level' && earlier.difficulty === difficulty && earlier.level === level)) {
-    grants.push({ id: `level:${difficulty}:${level}`, credits: 2, label: `Level ${level} cleared` });
+    grants.push({ id: `level:${difficulty}:${level}`, coins: LEVEL_CLEAR_COINS, label: `Level ${level} cleared` });
   }
 
   if (slot === 'weekly' && dateKey && weeklyProgress(dateKey, after).earned && !weeklyProgress(dateKey, before).earned) {
-    grants.push({ id: `weekly:${dateKey}`, credits: 3, label: 'Weekly Champion' });
+    grants.push({ id: `weekly:${dateKey}`, coins: WEEKLY_COINS, label: 'Weekly Challenge' });
   }
 
   const earnedBefore = new Set(achievementsFor(before, streakDays(before, repaired)).filter(isEarned).map(({ key }) => key));
   for (const achievement of achievementsFor(after, streakDays(after, repaired))) {
     if (isEarned(achievement) && !earnedBefore.has(achievement.key)) {
-      grants.push({ id: `achievement:${achievement.key}`, credits: achievement.credits, label: achievement.title });
+      grants.push({ id: `achievement:${achievement.key}`, coins: achievement.coins, label: achievement.title });
     }
-  }
-
-  const levelBefore = playerLevel(totalXp(before)).level;
-  const levelAfter = playerLevel(totalXp(after)).level;
-  for (let reached = levelBefore + 1; reached <= levelAfter; reached++) {
-    grants.push({ id: `player-level:${reached}`, credits: 1, label: `Player level ${reached}` });
   }
 
   return grants;

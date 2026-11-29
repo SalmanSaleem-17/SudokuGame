@@ -26,7 +26,7 @@ export interface AdProviderState {
 export interface AdRequestCallbacks {
   /** The ad is on screen. */
   onOpened(): void;
-  /** The SDK's earned-reward event. The only event that may grant credits. */
+  /** The SDK's earned-reward event. The only event that may grant coins. */
   onEarned(): void;
   /** The ad was dismissed. Independent of onEarned; either may arrive first. */
   onClosed(): void;

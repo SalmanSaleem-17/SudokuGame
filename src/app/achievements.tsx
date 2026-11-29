@@ -42,7 +42,7 @@ export default function AchievementsScreen() {
               <View style={styles.progressTrack}>
                 <View style={[styles.progressFill, { width: `${(unlocked / achievements.length) * 100}%` }]} />
               </View>
-              <Text style={type.dim}>Each badge pays hint credits once, the first time you earn it.</Text>
+              <Text style={type.dim}>Each badge pays coins once, the first time you earn it.</Text>
             </Card>
 
             {achievements.map((achievement) => <Badge key={achievement.key} achievement={achievement} />)}
@@ -54,10 +54,10 @@ export default function AchievementsScreen() {
 }
 
 function Badge({ achievement }: { achievement: Achievement }) {
-  const { title, description, icon, progress, goal, credits } = achievement;
+  const { title, description, icon, progress, goal, coins } = achievement;
   const earned = isEarned(achievement);
   const status = earned ? 'Unlocked' : `${Math.min(progress, goal)} of ${goal}`;
-  const reward = `${credits} hint ${credits === 1 ? 'credit' : 'credits'}`;
+  const reward = `${coins} coins`;
   return (
     <Card style={earned && styles.earned}>
       <View style={styles.badge} accessible accessibilityLabel={`${title}. ${description} ${status}. Reward: ${reward}.`}>
@@ -70,8 +70,8 @@ function Badge({ achievement }: { achievement: Achievement }) {
           <View style={styles.statusRow}>
             <Text style={[type.label, earned && styles.statusEarned]}>{status}</Text>
             <View style={styles.reward}>
-              <Ionicons name="bulb-outline" size={13} color={earned ? colors.textFaint : colors.accent} />
-              <Text style={[styles.rewardText, earned && styles.rewardPaid]}>+{credits}</Text>
+              <Ionicons name="add-circle-outline" size={13} color={earned ? colors.textFaint : colors.accent} />
+              <Text style={[styles.rewardText, earned && styles.rewardPaid]}>+{coins}</Text>
             </View>
           </View>
         </View>

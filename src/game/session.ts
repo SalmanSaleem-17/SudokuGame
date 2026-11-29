@@ -78,6 +78,8 @@ export interface Session {
   rules?: SessionRules;
   /** Extra mistakes earned from optional ads in a Play Now game with a mistake limit. */
   extraMistakes?: number;
+  /** Undos taken so far. Counted only in Play Now games, where undos beyond the free ones are paid for. */
+  undosUsed?: number;
   /** Present only for the Levels mode. */
   level?: SessionLevel;
   /** Player colour marks per cell (0 to TINT_COUNT). Absent until the first mark. */
@@ -260,6 +262,20 @@ export function undoMove(session: Session): Session {
   return { ...session, values, notes, undo: session.undo.slice(0, -1), redo: [...(session.redo ?? []), previous] };
 }
 
+/** Only Play Now games limit undo: a few are free, and each one after that is paid for. */
+export const limitsUndo = (session: Pick<Session, 'slot'>): boolean => session.slot === 'classic';
+
+/** Free undos this game still has, or null when its undos are not limited. */
+export function freeUndosLeft(session: Pick<Session, 'slot' | 'undosUsed'>, allowance: number): number | null {
+  return limitsUndo(session) ? Math.max(0, allowance - (session.undosUsed ?? 0)) : null;
+}
+
+/** An undo that is counted against the game's allowance. Returns the same session if there is nothing to undo. */
+export function undoCounted(session: Session): Session {
+  const next = undoMove(session);
+  return next === session ? session : { ...next, undosUsed: (session.undosUsed ?? 0) + 1 };
+}
+
 /** Replays an undone action without counting its mistakes a second time. */
 export function redoMove(session: Session): Session {
   const history = session.redo;
@@ -333,6 +349,7 @@ export function isValidSession(value: unknown): value is Session {
     (s.redo === undefined || validHistory(s.redo)) &&
     (s.rules === undefined || isSessionRules(s.rules)) &&
     (s.extraMistakes === undefined || (Number.isInteger(s.extraMistakes) && s.extraMistakes >= 0)) &&
+    (s.undosUsed === undefined || (Number.isInteger(s.undosUsed) && s.undosUsed >= 0)) &&
     (s.mistakeReview === undefined || isMistakeReview(s.mistakeReview)) &&
     Number.isFinite(s.elapsedMs) && s.elapsedMs >= 0
   );

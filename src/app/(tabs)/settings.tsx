@@ -3,17 +3,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
 import { Alert, type LayoutChangeEvent, Linking, Pressable, ScrollView, type ScrollViewInstance, Share, StyleSheet, View } from 'react-native';
 
-import { CREDITS_PER_REWARD } from '../../ads/rewardController';
 import { STORE_URL } from '../../game/links';
 import { REMINDER_HOURS } from '../../game/settings';
 import { pickBackup, shareBackup } from '../../platform/backup';
 import { requestReminderPermission, syncReminder } from '../../platform/reminders';
-import { DAILY_GIFT_CREDITS } from '../../game/rewards';
-import { appStore, exportBackup, importBackup, isDailyGiftReady, resetProgress, showPrivacyOptions, updateSettings, watchAdForDailyGift } from '../../state/app';
+import { appStore, exportBackup, importBackup, resetProgress, showPrivacyOptions, updateSettings } from '../../state/app';
 import { useStore } from '../../state/store';
 import { InvalidBackupError } from '../../storage/repository';
 import { BOARD_PALETTES, BOARD_THEME_NAMES } from '../../ui/boardTheme';
-import { AdOffer } from '../../ui/AdOffer';
+import { CoinIcon } from '../../ui/art';
 import { Card, type IconName, Screen, ToggleRow } from '../../ui/controls';
 import { colors, radius, spacing, TOUCH, type } from '../../ui/theme';
 import { Text } from '../../ui/Text';
@@ -46,7 +44,7 @@ export default function SettingsScreen() {
   const aboutOffset = useRef<number | null>(null);
   const settings = useStore(appStore, (s) => s.settings);
   const privacyOptionsRequired = useStore(appStore, (s) => s.ads.privacyOptionsRequired);
-  const credits = useStore(appStore, (s) => s.credits);
+  const coins = useStore(appStore, (s) => s.coins);
   const [reminderNote, setReminderNote] = useState<string | null>(null);
   const [dataNote, setDataNote] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -77,14 +75,14 @@ export default function SettingsScreen() {
 
   const exportData = () => run(async () => {
     await shareBackup(await exportBackup());
-    return 'Backup file created. Keep it somewhere safe; hint credits and unlocked themes are not included.';
+    return 'Backup file created. Keep it somewhere safe; coins and bought themes are not included.';
   });
 
   const restoreData = () => run(async () => {
     const data = await pickBackup();
     if (data === null) return null;
     return new Promise<string | null>((resolve, reject) => {
-      Alert.alert('Restore this backup?', 'Your current games, results and settings on this device will be replaced. Hint credits and unlocked themes stay as they are.', [
+      Alert.alert('Restore this backup?', 'Your current games, results and settings on this device will be replaced. Coins and bought themes stay as they are.', [
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
         { text: 'Restore', style: 'destructive', onPress: () => importBackup(data).then(() => resolve('Backup restored.'), reject) },
       ], { cancelable: false });
@@ -92,7 +90,7 @@ export default function SettingsScreen() {
   });
 
   const confirmReset = () => {
-    Alert.alert('Reset all progress?', 'Saved games, results, statistics, level stars and achievements will be erased. Hint credits, unlocked themes and settings are kept. This cannot be undone.', [
+    Alert.alert('Reset all progress?', 'Saved games, results, statistics, level stars and achievements will be erased. Coins, bought themes and settings are kept. This cannot be undone.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: () => void run(async () => { await resetProgress(); return 'Progress reset.'; }) },
     ]);
@@ -114,6 +112,22 @@ export default function SettingsScreen() {
         ref={scroll}
         contentContainerStyle={styles.content}
         onContentSizeChange={openAbout ? scrollToAbout : undefined}>
+        <SettingsGroup title="Board theme" palette={palettes.appearance}>
+          <Pressable
+            onPress={() => router.push('/board-themes')}
+            accessibilityRole="button"
+            accessibilityLabel={`Board theme, ${BOARD_THEME_NAMES[settings.boardTheme]}`}
+            accessibilityHint="Choose from all board themes"
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+            <ThemeSwatch theme={settings.boardTheme} />
+            <View style={styles.rowCopy}>
+              <Text style={styles.actionLabel}>{BOARD_THEME_NAMES[settings.boardTheme]}</Text>
+              <Text style={styles.coinSubtitle}>{Object.keys(BOARD_PALETTES).length} themes</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={17} color={palettes.appearance.tint} />
+          </Pressable>
+        </SettingsGroup>
+
         <SettingsGroup title="Gameplay" palette={palettes.gameplay}>
           <ToggleRow label="Show elapsed timer" icon="time-outline" tint={palettes.gameplay.tint}
             value={settings.timer} onChange={(timer) => updateSettings({ timer })} />
@@ -168,23 +182,7 @@ export default function SettingsScreen() {
           {reminderNote && <Text accessibilityLiveRegion="polite" style={styles.note}>{reminderNote}</Text>}
         </SettingsGroup>
 
-        <SettingsGroup title="Board theme" palette={palettes.appearance}>
-          <Pressable
-            onPress={() => router.push('/board-themes')}
-            accessibilityRole="button"
-            accessibilityLabel={`Board theme, ${BOARD_THEME_NAMES[settings.boardTheme]}`}
-            accessibilityHint="Choose from all board themes"
-            style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-            <ThemeSwatch theme={settings.boardTheme} />
-            <View style={styles.rowCopy}>
-              <Text style={styles.actionLabel}>{BOARD_THEME_NAMES[settings.boardTheme]}</Text>
-              <Text style={styles.creditSubtitle}>{Object.keys(BOARD_PALETTES).length} themes</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={17} color={palettes.appearance.tint} />
-          </Pressable>
-        </SettingsGroup>
-
-        <HintCredits credits={credits} />
+        <CoinsLink coins={coins} />
 
         <SettingsGroup title="Your data" palette={palettes.data}>
           <ActionRow label="Save a backup file" icon="download-outline" tint={palettes.data.tint} disabled={working} onPress={() => void exportData()} />
@@ -244,45 +242,25 @@ function SettingsGroup({ title, palette, children, onLayout }: {
   );
 }
 
-function HintCredits({ credits }: { credits: number }) {
-  const [expanded, setExpanded] = useState(false);
-  const giftDay = useStore(appStore, (s) => s.giftDay);
-
+/** The balance, as a link to the Coins screen. */
+function CoinsLink({ coins }: { coins: number }) {
+  const router = useRouter();
   return (
-    <Card style={styles.creditCard}>
+    <Card style={styles.coinCard}>
       <Pressable
-        onPress={() => setExpanded((previous) => !previous)}
+        onPress={() => router.push('/coins')}
         accessibilityRole="button"
-        accessibilityLabel={`${credits} hint ${credits === 1 ? 'credit' : 'credits'}. One free hint per puzzle.`}
-        accessibilityHint="Shows how credits work"
-        accessibilityState={{ expanded }}
-        style={({ pressed }) => [styles.creditAction, pressed && styles.pressed]}>
-        <View style={styles.creditIcon}>
-          <Ionicons name="bulb" size={22} color={colors.onAccent} />
-        </View>
+        accessibilityLabel={`${coins} ${coins === 1 ? 'coin' : 'coins'}`}
+        accessibilityHint="Opens Coins: earn more, buy hints, extra undos and board themes"
+        style={({ pressed }) => [styles.coinAction, pressed && styles.pressed]}>
+        <CoinIcon size={36} />
         <View style={styles.rowCopy}>
-          <Text style={styles.actionLabel}>Hint credits</Text>
-          <Text style={styles.creditSubtitle}>1 free hint per puzzle</Text>
+          <Text style={styles.actionLabel}>Coins</Text>
+          <Text style={styles.coinSubtitle}>Hints, extra undos and board themes</Text>
         </View>
-        <Text style={styles.creditCount}>{credits}</Text>
-        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={17} color={colors.accent} />
+        <Text style={styles.coinCount}>{coins.toLocaleString('en-US')}</Text>
+        <Ionicons name="chevron-forward" size={17} color={colors.accent} />
       </Pressable>
-      {expanded && (
-        <View style={styles.creditDetails}>
-          <Text style={type.dim}>Finish an optional ad in the hint panel to earn {CREDITS_PER_REWARD} credits.</Text>
-          {isDailyGiftReady(giftDay) ? (
-            <AdOffer
-              label={`Daily gift: +${DAILY_GIFT_CREDITS} credits`}
-              detail="One optional ad, once a day"
-              lost="no credits were added"
-              onWatch={watchAdForDailyGift}
-            />
-          ) : (
-            <Text style={type.dim}>Today’s daily gift is claimed. A new one is ready tomorrow.</Text>
-          )}
-          <Text style={type.dim}>Credits stay on this device. Clearing app data or uninstalling removes them.</Text>
-        </View>
-      )}
     </Card>
   );
 }
@@ -352,12 +330,12 @@ const styles = StyleSheet.create({
   hourSelected: { borderColor: colors.accent, backgroundColor: colors.accent },
   hourLabel: { color: colors.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hourLabelSelected: { color: colors.onAccent },
-  creditCard: {
+  coinCard: {
     backgroundColor: '#FEF0D2',
     backgroundImage: 'linear-gradient(180deg, #FFEFCB 0%, #FEE0AC 100%)',
     borderColor: '#F6DDAE',
   },
-  creditAction: {
+  coinAction: {
     minHeight: 72,
     flexDirection: 'row',
     alignItems: 'center',
@@ -365,7 +343,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
-  creditIcon: {
+  coinIcon: {
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.orange,
@@ -374,8 +352,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     marginRight: spacing.xs,
   },
-  creditSubtitle: { ...type.dim, fontSize: 12, lineHeight: 17 },
-  creditCount: {
+  coinSubtitle: { ...type.dim, fontSize: 12, lineHeight: 17 },
+  coinCount: {
     color: colors.text,
     backgroundColor: '#FFFDF8',
     borderRadius: radius.sm,
@@ -385,5 +363,5 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
   },
-  creditDetails: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.xs },
+  coinDetails: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.xs },
 });

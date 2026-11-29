@@ -11,19 +11,20 @@ import type { PuzzleRecord } from '../engine/pool';
 import { alternatePuzzleCount, getAlternatePuzzle } from '../game/alternate';
 import { createChallenge, type Challenge, type ChallengeScore } from '../game/challenge';
 import { applyBoardContinue, applyMiniContinue } from '../game/continue';
-import { dailyPuzzleFor, dateKeyOf } from '../game/daily';
+import { dailyPuzzleFor } from '../game/daily';
 import { isWeeklyWeekKey, weeklyProgress, weeklyPuzzleFor, type WeeklyDifficulty } from '../game/events';
+import { HINT_COST, STARTING_COINS, THEME_GRANT, UNDO_COST, WELCOME_GRANT, themePrice, undoPayment, type Wallet, type WalletEntry } from '../game/coins';
 import { HintOffer, evaluateHint, withHintRevealed } from '../game/hintAccess';
 import type { TechniquePackId } from '../game/learning';
 import { LEVEL_COUNT, isLevelNumber, isLevelUnlocked, levelProgress, levelPuzzle, levelRules, miniLevelIndex } from '../game/levels';
 import { MINI_CLASSIC_KEY, MINI_LEVEL_KEY, createMiniClassic, createMiniLevel, miniClassicStatus, miniClassicTimeLimit, readMiniClassic, type MiniClassicSession } from '../game/miniClassic';
 import { miniModeForDifficulty, type MiniMode } from '../game/playFormat';
-import { DAILY_GIFT_CREDITS, completionXp, rewardsForCompletion, totalXp, type RewardGrant } from '../game/rewards';
-import { DEFAULT_SESSION_RULES, SESSION_SLOTS, Session, SessionRules, SessionSlot, boardKey, createChallengeSession, createLevelSession, createSession, createTechniqueSession, getSessionFailure, getTimeLimitMs } from '../game/session';
-import { DEFAULT_SETTINGS, FREE_BOARD_THEMES, Settings, isBoardTheme, isThemeAvailable, type BoardTheme } from '../game/settings';
+import { completionXp, rewardsForCompletion, totalXp, type RewardGrant } from '../game/rewards';
+import { DEFAULT_SESSION_RULES, SESSION_SLOTS, Session, SessionRules, SessionSlot, boardKey, createChallengeSession, createLevelSession, createSession, createTechniqueSession, getSessionFailure, getTimeLimitMs, undoCounted, undoMove } from '../game/session';
+import { DEFAULT_SETTINGS, Settings, isBoardTheme, isThemeAvailable, type BoardTheme } from '../game/settings';
 import { isStreakList, repairableDay, streakDays } from '../game/streak';
 import { openExpoDriver } from '../storage/expoDriver';
-import { BackupData, Completion, InsufficientCreditsError, Repository } from '../storage/repository';
+import { BackupData, Completion, InsufficientCoinsError, Repository } from '../storage/repository';
 import { GameClock } from './clock';
 import { createStore } from './store';
 
@@ -31,7 +32,10 @@ export interface AppState {
   ready: boolean;
   loadError: string | null;
   settings: Settings;
-  credits: number;
+  coins: number;
+  /** Hints and extra undos bought ahead of time. */
+  hintStock: number;
+  undoStock: number;
   sessions: Record<SessionSlot, Session | null>;
   miniClassic: MiniClassicSession | null;
   /** The Easy (4×4) or Medium (6×6) level attempt in progress. */
@@ -49,10 +53,8 @@ export interface AppState {
   streakRepairs: string[];
   /** What the most recently finished game earned, shown on its results screen. */
   lastRewards: { sessionId: string; grants: RewardGrant[]; xp: number; doubled?: boolean } | null;
-  /** Board themes opened with an ad. The free themes are not listed. */
+  /** Board themes bought with coins. The free themes are not listed. */
   unlockedThemes: BoardTheme[];
-  /** The local day whose daily gift has been claimed, when that is known. */
-  giftDay: string | null;
   ads: AdProviderState;
   adsSimulated: boolean;
   reward: RewardState;
@@ -66,7 +68,9 @@ export const appStore = createStore<AppState>({
   ready: false,
   loadError: null,
   settings: DEFAULT_SETTINGS,
-  credits: 0,
+  coins: 0,
+  hintStock: 0,
+  undoStock: 0,
   sessions: { classic: null, daily: null, challenge: null, technique: null, weekly: null, level: null },
   miniClassic: null,
   miniLevel: null,
@@ -79,7 +83,6 @@ export const appStore = createStore<AppState>({
   streakRepairs: [],
   lastRewards: null,
   unlockedThemes: [],
-  giftDay: null,
   ads: UNAVAILABLE_STATE,
   adsSimulated: false,
   reward: { phase: 'idle', lastOutcome: null },
@@ -116,8 +119,11 @@ export function initApp(): Promise<void> {
 }
 
 const STREAK_REPAIRS_KEY = 'streak-repairs';
-const THEME_GRANT = 'theme:';
-const giftGrantId = (dateKey: string) => `gift:${dateKey}`;
+const walletState = ({ coins, hints, undos }: Wallet) => ({ coins, hintStock: hints, undoStock: undos });
+const currentWallet = (): Wallet => {
+  const { coins, hintStock, undoStock } = appStore.getState();
+  return { coins, hints: hintStock, undos: undoStock };
+};
 
 /** Reads everything saved on the device into the store. Also used after a reset or a restore. */
 async function loadProgress(store: Repository): Promise<void> {
@@ -142,20 +148,20 @@ async function loadProgress(store: Repository): Promise<void> {
   };
   const miniClassic = await loadMini(MINI_CLASSIC_KEY);
   const miniLevel = await loadMini(MINI_LEVEL_KEY);
-  const today = dateKeyOf(new Date());
-  const [settings, credits, completions, repairs, themeGrants, giftGrants] = await Promise.all([
+  // Every player starts with a few coins. The id is recorded, so they are paid only once.
+  await store.grantRewards([{ id: WELCOME_GRANT, coins: STARTING_COINS }], Date.now());
+  const [settings, wallet, completions, repairs, themeGrants] = await Promise.all([
     store.loadSettings(),
-    store.getCredits(),
+    store.getWallet(),
     store.listCompletions(),
     store.loadModeProgress(STREAK_REPAIRS_KEY),
     store.listGrantIds(THEME_GRANT),
-    store.listGrantIds(giftGrantId(today)),
   ]);
   const streakRepairs = isStreakList(repairs) ? repairs : [];
   const unlockedThemes = themeGrants.map((id) => id.slice(THEME_GRANT.length)).filter(isBoardTheme);
   // A theme chosen before themes had locks, or restored from a backup, stays the player's.
   if (!isThemeAvailable(settings.boardTheme, unlockedThemes, DEFAULT_SETTINGS.boardTheme)) {
-    await store.grantRewards([{ id: THEME_GRANT + settings.boardTheme, credits: 0 }], Date.now());
+    await store.grantRewards([{ id: THEME_GRANT + settings.boardTheme, coins: 0 }], Date.now());
     unlockedThemes.push(settings.boardTheme);
   }
   appStore.setState({
@@ -165,7 +171,7 @@ async function loadProgress(store: Repository): Promise<void> {
     sessions,
     miniClassic,
     miniLevel,
-    credits,
+    ...walletState(wallet),
     dailyCompleted: completions.flatMap((c) => c.slot === 'daily' && c.dateKey ? [c.dateKey] : []),
     weeklyCompleted: completions.filter((c) => c.slot === 'weekly'),
     completedPuzzleIds: completions.map((c) => c.puzzleId),
@@ -175,7 +181,6 @@ async function loadProgress(store: Repository): Promise<void> {
     streakRepairs,
     lastRewards: null,
     unlockedThemes,
-    giftDay: giftGrants.length > 0 ? today : null,
   });
   for (const sessionId of recovered) await settleRewards(sessionId);
 }
@@ -194,7 +199,7 @@ async function settleRewards(sessionId: string): Promise<void> {
     const earned = rewardsForCompletion(completions.filter((c) => c.sessionId !== sessionId), completion, streakRepairs);
     const { granted, balance } = await repo.grantRewards(earned, Date.now());
     appStore.setState({
-      credits: balance,
+      coins: balance,
       levelStars: levelProgress(completions),
       xp: totalXp(completions),
       streakDays: streakDays(completions, streakRepairs),
@@ -217,12 +222,12 @@ function startAds() {
     provider,
     newAttemptId: newId,
     ledger: {
-      grant: (grantId, credits) => {
+      grant: (grantId, coins) => {
         if (!repo) return Promise.reject(new Error('Storage unavailable'));
-        return repo.grantReward(grantId, credits, Date.now());
+        return repo.grantReward(grantId, coins, Date.now());
       },
     },
-    onBalance: (credits) => appStore.setState({ credits }),
+    onBalance: (coins) => appStore.setState({ coins }),
   });
   const controller = rewards;
   provider.subscribe(() => appStore.setState({ ads: provider.getState() }));
@@ -587,9 +592,8 @@ export async function saveFriendChallengeScore(score: ChallengeScore): Promise<v
 /* ---------------------------------- hints --------------------------------- */
 
 export function getHintOffer(slot: SessionSlot): HintOffer | null {
-  const { sessions, credits } = appStore.getState();
-  const session = sessions[slot];
-  return session && !quittingAttempts.has(session.id) && !getSessionFailure(withClock(session)) ? evaluateHint(session, credits) : null;
+  const session = appStore.getState().sessions[slot];
+  return session && !quittingAttempts.has(session.id) && !getSessionFailure(withClock(session)) ? evaluateHint(session, currentWallet()) : null;
 }
 
 export type RevealResult = 'revealed' | 'insufficient' | 'error';
@@ -605,10 +609,10 @@ export async function revealHint(slot: SessionSlot, offer: Extract<HintOffer, { 
   if (timed.completed || getSessionFailure(timed) || offer.hint.boardKey !== boardKey(timed.values)) return 'error';
   const session = withHintRevealed(timed, offer.hint, offer.cost);
   try {
-    const { balance } = await repo.spendHint(session, offer.cost, Date.now());
+    const { wallet } = await repo.spendHint(session, offer.cost, HINT_COST, Date.now());
     const latest = appStore.getState().sessions[slot];
     if (latest?.id !== session.id) {
-      appStore.setState({ credits: balance });
+      appStore.setState(walletState(wallet));
       return 'revealed';
     }
     // Saving a hint can overlap a pause, timeout or board edit. Keep the current board and clock.
@@ -619,18 +623,98 @@ export async function revealHint(slot: SessionSlot, offer: Extract<HintOffer, { 
       hintsUsed: session.hintsUsed,
       freeHintUsed: session.freeHintUsed,
     };
-    appStore.setState((s) => ({ credits: balance, sessions: { ...s.sessions, [slot]: merged } }));
+    appStore.setState((s) => ({ ...walletState(wallet), sessions: { ...s.sessions, [slot]: merged } }));
     if (latest !== current) flushSession(slot);
     return 'revealed';
   } catch (error) {
-    if (error instanceof InsufficientCreditsError) {
-      repo.getCredits().then((credits) => appStore.setState({ credits }), report('getCredits'));
+    if (error instanceof InsufficientCoinsError) {
+      repo.getWallet().then((wallet) => appStore.setState(walletState(wallet)), report('getWallet'));
       return 'insufficient';
     }
     report('spendHint')(error);
     return 'error';
   }
 }
+
+/* ---------------------------------- undo ---------------------------------- */
+
+export type UndoResult = 'undone' | 'nothing' | 'insufficient' | 'error';
+
+/**
+ * Takes back the latest move. Play Now games have a few free undos; after that an undo
+ * uses one bought ahead of time, or coins. A paid undo is saved together with its
+ * payment, so it is never charged without being applied.
+ */
+export async function undoSession(slot: SessionSlot): Promise<UndoResult> {
+  const current = appStore.getState().sessions[slot];
+  if (!current || current.undo.length === 0) return 'nothing';
+  const payment = undoPayment(current, currentWallet());
+  if (payment === 'unlimited' || payment === 'free') {
+    const next = mutateSession(slot, payment === 'free' ? undoCounted : undoMove);
+    return next && next !== current ? 'undone' : 'nothing';
+  }
+  if (payment === 'none') return 'insufficient';
+  if (!repo || quittingAttempts.has(current.id)) return 'error';
+  const timed = withClock(current);
+  const paid = undoCounted(timed);
+  if (timed.completed || getSessionFailure(timed) || paid === timed) return 'nothing';
+  try {
+    const wallet = await repo.spendUndo(paid, payment, UNDO_COST, Date.now());
+    appStore.setState(walletState(wallet));
+    // The undo is applied to the board as it is now, in case it changed while the payment was saved.
+    mutateSession(slot, undoCounted);
+    return 'undone';
+  } catch (error) {
+    if (error instanceof InsufficientCoinsError) {
+      repo.getWallet().then((wallet) => appStore.setState(walletState(wallet)), report('getWallet'));
+      return 'insufficient';
+    }
+    report('spendUndo')(error);
+    return 'error';
+  }
+}
+
+/* ---------------------------------- coins --------------------------------- */
+
+export type PurchaseResult = 'bought' | 'owned' | 'insufficient' | 'error';
+
+async function purchase(what: string, buy: (store: Repository) => Promise<PurchaseResult>): Promise<PurchaseResult> {
+  if (!repo) return 'error';
+  try {
+    return await buy(repo);
+  } catch (error) {
+    if (error instanceof InsufficientCoinsError) return 'insufficient';
+    report(what)(error);
+    return 'error';
+  }
+}
+
+/** Buys one hint or one extra undo to keep until it is needed. */
+export function buyItem(item: 'hint' | 'undo'): Promise<PurchaseResult> {
+  return purchase('buyItem', async (store) => {
+    appStore.setState(walletState(await store.buyItem(item, item === 'hint' ? HINT_COST : UNDO_COST, Date.now())));
+    return 'bought';
+  });
+}
+
+/** Buys a board theme for good and puts it on the board. */
+export function buyTheme(theme: BoardTheme): Promise<PurchaseResult> {
+  const price = themePrice(theme);
+  if (price === 0) return Promise.resolve('owned');
+  return purchase('buyTheme', async (store) => {
+    const { bought, wallet } = await store.buyOnce(THEME_GRANT + theme, price, Date.now());
+    appStore.setState((state) => ({
+      ...walletState(wallet),
+      unlockedThemes: state.unlockedThemes.includes(theme) ? state.unlockedThemes : [...state.unlockedThemes, theme],
+    }));
+    updateSettings({ boardTheme: theme });
+    return bought ? 'bought' : 'owned';
+  });
+}
+
+/** The latest coins earned and spent, newest first. */
+export const listWalletEntries = (limit: number): Promise<WalletEntry[]> =>
+  (repo ? repo.listWalletEntries(limit) : Promise.resolve([]));
 
 /* ----------------------------------- ads ---------------------------------- */
 
@@ -652,7 +736,7 @@ function watchAdFor(reward: AdReward): Promise<RewardOutcome> {
  */
 export function watchAdToContinue(sessionId: string): Promise<RewardOutcome> {
   return watchAdFor({
-    credits: 0,
+    coins: 0,
     grant: async (grantId) => {
       if (!repo) throw new Error('Saved data is unavailable.');
       const mini = findMini(sessionId);
@@ -674,61 +758,25 @@ export function watchAdToContinue(sessionId: string): Promise<RewardOutcome> {
   });
 }
 
-/** Hint credits a finished game paid, which one optional ad can pay a second time. */
-export function doubleableCredits(sessionId: string): number {
+/** coins a finished game paid, which one optional ad can pay a second time. */
+export function doubleableCoins(sessionId: string): number {
   const last = appStore.getState().lastRewards;
   if (last?.sessionId !== sessionId || last.doubled) return 0;
-  return last.grants.reduce((sum, grant) => sum + grant.credits, 0);
+  return last.grants.reduce((sum, grant) => sum + grant.coins, 0);
 }
 
-/** One optional ad pays a finished game's hint credits again. Once per game. */
+/** One optional ad pays a finished game's coins again. Once per game. */
 export function watchAdToDoubleRewards(sessionId: string): Promise<RewardOutcome> {
-  const credits = doubleableCredits(sessionId);
-  if (credits <= 0) return Promise.resolve({ kind: 'failed', reason: 'unsupported' });
+  const coins = doubleableCoins(sessionId);
+  if (coins <= 0) return Promise.resolve({ kind: 'failed', reason: 'unsupported' });
   return watchAdFor({
-    credits,
+    coins,
     grant: async () => {
       if (!repo) throw new Error('Saved data is unavailable.');
       // The id belongs to the game, not the ad, so a game can never be doubled twice.
-      const result = await repo.grantReward(`double:${sessionId}`, credits, Date.now());
+      const result = await repo.grantReward(`double:${sessionId}`, coins, Date.now());
       appStore.setState((state) => (state.lastRewards?.sessionId === sessionId ? { lastRewards: { ...state.lastRewards, doubled: true } } : {}));
       return result;
-    },
-  });
-}
-
-/** The daily gift can be claimed when today's has not been. */
-export function isDailyGiftReady(giftDay: string | null, now = new Date()): boolean {
-  return giftDay !== dateKeyOf(now);
-}
-
-/** One optional ad a day pays a few hint credits. */
-export function watchAdForDailyGift(): Promise<RewardOutcome> {
-  const dateKey = dateKeyOf(new Date());
-  return watchAdFor({
-    credits: DAILY_GIFT_CREDITS,
-    grant: async () => {
-      if (!repo) throw new Error('Saved data is unavailable.');
-      // One grant id per local day: a second ad on the same day cannot pay again.
-      const result = await repo.grantReward(giftGrantId(dateKey), DAILY_GIFT_CREDITS, Date.now());
-      appStore.setState({ giftDay: dateKey });
-      if (!result.granted) throw new Error('Gift already claimed');
-      return result;
-    },
-  });
-}
-
-/** One optional ad opens a board theme for good and selects it. */
-export function watchAdToUnlockTheme(theme: BoardTheme): Promise<RewardOutcome> {
-  if (FREE_BOARD_THEMES.includes(theme)) return Promise.resolve({ kind: 'failed', reason: 'unsupported' });
-  return watchAdFor({
-    credits: 0,
-    grant: async () => {
-      if (!repo) throw new Error('Saved data is unavailable.');
-      const { balance } = await repo.grantRewards([{ id: THEME_GRANT + theme, credits: 0 }], Date.now());
-      appStore.setState((state) => ({ unlockedThemes: state.unlockedThemes.includes(theme) ? state.unlockedThemes : [...state.unlockedThemes, theme] }));
-      updateSettings({ boardTheme: theme });
-      return { granted: true, balance };
     },
   });
 }
@@ -740,7 +788,7 @@ export function watchAdToUnlockTheme(theme: BoardTheme): Promise<RewardOutcome> 
  */
 export function watchAdForModeProgress<T>(key: string, build: () => T | null, onGranted: (next: T) => void): Promise<RewardOutcome> {
   return watchAdFor({
-    credits: 0,
+    coins: 0,
     grant: async (grantId) => {
       const next = build();
       if (!repo || next === null) throw new Error('Nothing to change');
@@ -754,7 +802,7 @@ export function watchAdForModeProgress<T>(key: string, build: () => T | null, on
 /** One optional ad repairs yesterday's missed Daily Puzzle so the streak continues. */
 export function watchAdToRepairStreak(dateKey: string): Promise<RewardOutcome> {
   return watchAdFor({
-    credits: 0,
+    coins: 0,
     grant: async (grantId) => {
       const { streakRepairs, streakDays: days } = appStore.getState();
       if (!repo || repairableDay(days, new Date()) !== dateKey) throw new Error('Nothing to repair');
@@ -778,7 +826,7 @@ function stopAllPlay() {
   miniClassicClock.unload();
 }
 
-/** Erases games, results and statistics. Hint credits and settings are kept. */
+/** Erases games, results and statistics. coins and settings are kept. */
 export async function resetProgress(): Promise<void> {
   if (!repo) throw new Error('Saved data is unavailable.');
   stopAllPlay();

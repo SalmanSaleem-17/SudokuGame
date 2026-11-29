@@ -18,7 +18,7 @@ export default function TabsLayout() {
         <Tabs.Screen name="index" options={{ title: 'Play' }} />
         <Tabs.Screen name="variants" options={{ title: 'Variants' }} />
         <Tabs.Screen name="challenges" options={{ title: 'Challenges' }} />
-        <Tabs.Screen name="statistics" options={{ title: 'Stats' }} />
+        <Tabs.Screen name="learn" options={{ title: 'Learn' }} />
         <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
       </Tabs>
     </TabScreenContext.Provider>

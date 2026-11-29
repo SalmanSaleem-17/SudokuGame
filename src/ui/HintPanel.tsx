@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { CREDITS_PER_REWARD, RewardOutcome } from '../ads/rewardController';
+import { COINS_PER_REWARD, RewardOutcome } from '../ads/rewardController';
 import { techniqueDisplayName } from '../game/drills';
+import { HINT_COST } from '../game/coins';
 import { evaluateHint } from '../game/hintAccess';
 import { EMPTY_OVERLAY, MARK_TARGET, Overlay, overlayForCells, overlayForHintStep } from '../game/overlay';
 import { Session, clearIncorrect } from '../game/session';
@@ -35,13 +36,13 @@ function HintActions({ inline, secondary, primary }: { inline: boolean; secondar
   );
 }
 
-function outcomeMessage(outcome: RewardOutcome | null, credits: number): string {
+function outcomeMessage(outcome: RewardOutcome | null, coins: number): string {
   if (!outcome) return '';
   switch (outcome.kind) {
     case 'earned':
-      return `${outcome.credits} hint credits added. You now have ${credits}.`;
+      return `${outcome.coins} coins added. You now have ${coins}.`;
     case 'dismissed':
-      return 'The ad was closed before it finished, so no credits were added.';
+      return 'The ad was closed before it finished, so no coins were added.';
     case 'busy':
       return 'An ad is already opening.';
     case 'failed':
@@ -49,9 +50,9 @@ function outcomeMessage(outcome: RewardOutcome | null, credits: number): string 
         case 'offline':
           return 'No ad could be loaded. You appear to be offline.';
         case 'consent':
-          return 'Ads are turned off by your privacy choices, so credits cannot be earned.';
+          return 'Ads are turned off by your privacy choices, so coins cannot be earned.';
         case 'grant-error':
-          return 'The reward could not be saved. No credits were added.';
+          return 'The reward could not be saved. No coins were added.';
         default:
           return 'No ad is available right now.';
       }
@@ -63,7 +64,8 @@ function outcomeMessage(outcome: RewardOutcome | null, credits: number): string 
  * hint, paid hints, blocked and unavailable states, and the opt-in rewarded ad.
  */
 export function HintPanel({ session, width, onOverlay, onApply, onClose, onPractice }: HintPanelProps) {
-  const credits = useStore(appStore, (s) => s.credits);
+  const coins = useStore(appStore, (s) => s.coins);
+  const hintStock = useStore(appStore, (s) => s.hintStock);
   const ads = useStore(appStore, (s) => s.ads);
   const adsSimulated = useStore(appStore, (s) => s.adsSimulated);
   const reward = useStore(appStore, (s) => s.reward);
@@ -74,7 +76,7 @@ export function HintPanel({ session, width, onOverlay, onApply, onClose, onPract
   const { fontScale } = useWindowDimensions();
   const inline = width >= 296 * Math.max(1, fontScale);
 
-  const offer = useMemo(() => evaluateHint(session, credits), [session, credits]);
+  const offer = useMemo(() => evaluateHint(session, { coins, hints: hintStock }), [session, coins, hintStock]);
   const steps = offer.kind === 'owned' ? offer.hint.result.steps : null;
   const step = steps ? steps[Math.min(stepIndex, steps.length - 1)] : null;
   const adBusy = reward.phase !== 'idle';
@@ -108,7 +110,7 @@ export function HintPanel({ session, width, onOverlay, onApply, onClose, onPract
 
   const earnAction = ads.canRequestAds ? (
     <Button
-      label="Earn hint credits"
+      label={`Earn ${COINS_PER_REWARD} coins`}
       icon="gift-outline"
       variant="ghost"
       style={styles.action}
@@ -125,8 +127,8 @@ export function HintPanel({ session, width, onOverlay, onApply, onClose, onPract
   if (view === 'earnConfirm') {
     content = (
       <>
-        <Text style={type.heading} accessibilityRole="header">Earn {CREDITS_PER_REWARD} hint credits</Text>
-        <Text style={type.dim}>Finish one ad to earn credits. Your puzzle pauses during the ad. Credits stay on this device and work offline.</Text>
+        <Text style={type.heading} accessibilityRole="header">Earn {COINS_PER_REWARD} coins</Text>
+        <Text style={type.dim}>Finish one ad to earn coins. Your puzzle pauses during the ad. Coins stay on this device and work offline.</Text>
         {adsSimulated && <Text style={styles.status}>Simulated ad</Text>}
         <HintActions
           inline={inline}
@@ -145,9 +147,9 @@ export function HintPanel({ session, width, onOverlay, onApply, onClose, onPract
       </>
     ) : (
       <>
-        <Text style={type.heading} accessibilityRole="header">{reward.lastOutcome?.kind === 'earned' ? 'Credits earned' : 'No credits earned'}</Text>
+        <Text style={type.heading} accessibilityRole="header">{reward.lastOutcome?.kind === 'earned' ? 'Coins earned' : 'No coins earned'}</Text>
         <Text style={type.body} accessibilityLiveRegion="polite">
-          {outcomeMessage(reward.lastOutcome, credits) || 'No ad is available right now.'}
+          {outcomeMessage(reward.lastOutcome, coins) || 'No ad is available right now.'}
         </Text>
         <HintActions
           inline={inline}
@@ -184,24 +186,24 @@ export function HintPanel({ session, width, onOverlay, onApply, onClose, onPract
       <>
         <Text style={type.heading} accessibilityRole="header">Step-by-step hint</Text>
         <Text style={type.dim}>
-          {offer.cost === 'free'
-            ? 'Use your free hint to see the next logical move.'
-            : `This hint costs 1 credit. You have ${credits}.`}
+          {offer.cost === 'free' ? 'Use your free hint to see the next logical move.'
+            : offer.cost === 'stock' ? `This uses one of the ${hintStock} ${hintStock === 1 ? 'hint' : 'hints'} you bought.`
+              : `This hint costs ${HINT_COST} coins. You have ${coins}.`}
         </Text>
         {revealError && <Text style={styles.error}>{revealError}</Text>}
         <HintActions
           inline={inline}
           secondary={{ label: 'Close', onPress: onClose }}
-          primary={{ label: offer.cost === 'free' ? 'Show hint' : 'Use 1 credit', onPress: reveal, disabled: revealing }}
+          primary={{ label: offer.cost === 'coins' ? `Use ${HINT_COST} coins` : 'Show hint', onPress: reveal, disabled: revealing }}
         />
         {earnAction}
       </>
     );
-  } else if (offer.kind === 'needCredits') {
+  } else if (offer.kind === 'needCoins') {
     content = (
       <>
-        <Text style={type.heading} accessibilityRole="header">No hint credits</Text>
-        <Text style={type.dim}>You’ve used this puzzle’s free hint. Practice is free.</Text>
+        <Text style={type.heading} accessibilityRole="header">Not enough coins</Text>
+        <Text style={type.dim}>You’ve used this puzzle’s free hint. Another hint costs {HINT_COST} coins and you have {coins}. Practice is free.</Text>
         <HintActions inline={inline}
           secondary={{ label: 'Practice', onPress: onPractice }}
           primary={{ label: 'Keep playing', onPress: onClose }}

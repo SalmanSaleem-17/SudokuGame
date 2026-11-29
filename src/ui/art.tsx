@@ -31,6 +31,54 @@ interface TileProps extends ArtProps {
   rotate?: number;
 }
 
+const GOLD = { light: '#FFE08A', face: '#FDBE2E', deep: '#E79A12', edge: '#B8720A' };
+
+/** A gold coin seen face on, for a balance or a price. */
+export function CoinIcon({ size, style }: ArtProps) {
+  return (
+    <View {...HIDDEN} style={[{
+      width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center',
+      backgroundColor: GOLD.face, backgroundImage: `linear-gradient(160deg, ${GOLD.light}, ${GOLD.deep})`,
+      borderWidth: Math.max(1, size * 0.08), borderColor: GOLD.edge,
+    }, style]}>
+      <View style={{ width: size * 0.46, height: size * 0.46, borderRadius: size * 0.1, borderWidth: Math.max(1, size * 0.07), borderColor: GOLD.edge }} />
+    </View>
+  );
+}
+
+/** A coin stamped with a small Sudoku grid, leaning on a pile of coins: the picture beside the balance. */
+export function CoinStack({ size, style }: ArtProps) {
+  const coin = size * 0.68;
+  const grid = coin * 0.5;
+  const pile = (bottom: number, left: number) => (
+    <View style={{
+      position: 'absolute', left, bottom, width: size * 0.56, height: size * 0.17, borderRadius: size * 0.085,
+      backgroundColor: GOLD.face, backgroundImage: `linear-gradient(180deg, ${GOLD.light}, ${GOLD.deep})`,
+      borderBottomWidth: size * 0.045, borderBottomColor: GOLD.edge,
+    }} />
+  );
+  return (
+    <View {...HIDDEN} style={[{ width: size, height: size * 0.84 }, style]}>
+      {pile(size * 0.04, size * 0.42)}
+      {pile(size * 0.18, size * 0.44)}
+      {pile(size * 0.32, size * 0.4)}
+      {pile(size * 0.46, size * 0.43)}
+      <View style={{
+        position: 'absolute', left: 0, bottom: 0, width: coin, height: coin, borderRadius: coin / 2, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: GOLD.face, backgroundImage: `linear-gradient(150deg, ${GOLD.light}, ${GOLD.deep})`,
+        borderWidth: coin * 0.06, borderColor: GOLD.edge, boxShadow: '0 4px 8px rgba(6, 20, 70, 0.35)',
+      }}>
+        <View style={{ width: grid, height: grid, borderRadius: grid * 0.14, borderWidth: Math.max(1.5, grid * 0.06), borderColor: GOLD.edge }}>
+          {[1, 2].map((line) => [
+            <View key={`v${line}`} style={{ position: 'absolute', left: `${line * 33.33}%`, top: 0, bottom: 0, width: Math.max(1, grid * 0.04), backgroundColor: GOLD.edge }} />,
+            <View key={`h${line}`} style={{ position: 'absolute', top: `${line * 33.33}%`, left: 0, right: 0, height: Math.max(1, grid * 0.04), backgroundColor: GOLD.edge }} />,
+          ])}
+        </View>
+      </View>
+    </View>
+  );
+}
+
 /** A raised number tile. */
 export function Tile({ digit, size, tone = 'cream', rotate = 0, style }: TileProps) {
   const { top, bottom, edge, ink } = TILE_TONES[tone];

@@ -79,7 +79,7 @@ export default function ResultsScreen() {
   const isMini = isMiniResult(completion);
   const level = completion.slot === 'level' ? completion.level ?? null : null;
   const rewards = lastRewards?.sessionId === completion.sessionId ? lastRewards : null;
-  const credits = rewards?.grants.reduce((sum, grant) => sum + grant.credits, 0) ?? 0;
+  const coins = rewards?.grants.reduce((sum, grant) => sum + grant.coins, 0) ?? 0;
   const size = PLAY_BOARD_SIZES[completion.difficulty];
   const reviewCount = completion.mistakeReview?.length ?? 0;
   const challengeScore = completion.challengeCode ? {
@@ -154,22 +154,22 @@ export default function ResultsScreen() {
               <Text style={styles.lessonEyebrow}>REWARDS</Text>
             </View>
             {rewards.grants.map((grant) => (
-              <View key={grant.id} style={styles.rewardRow} accessible accessibilityLabel={`${grant.label}, ${grant.credits} hint ${grant.credits === 1 ? 'credit' : 'credits'}`}>
+              <View key={grant.id} style={styles.rewardRow} accessible accessibilityLabel={`${grant.label}, ${grant.coins} coins`}>
                 <Text style={[type.body, styles.rewardLabel]}>{grant.label}</Text>
-                <Text style={styles.rewardCredits}>+{grant.credits}</Text>
+                <Text style={styles.rewardCoins}>+{grant.coins}</Text>
                 <Ionicons name="bulb" size={16} color={colors.orange} />
               </View>
             ))}
-            {credits > 0 && (
+            {coins > 0 && (
               <Text style={type.dim} accessibilityLiveRegion="polite">
-                {rewards.doubled ? `Doubled: ${credits * 2} hint credits added.` : `${credits} hint ${credits === 1 ? 'credit' : 'credits'} added.`}
+                {rewards.doubled ? `Doubled: ${coins * 2} coins added.` : `${coins} coins added.`}
               </Text>
             )}
-            {credits > 0 && !rewards.doubled && (
+            {coins > 0 && !rewards.doubled && (
               <AdOffer
-                label={`Watch ad: +${credits} more`}
-                detail="Doubles the hint credits from this game"
-                lost="the credits were not doubled"
+                label={`Watch ad: +${coins} more`}
+                detail="Doubles the coins from this game"
+                lost="the coins were not doubled"
                 onWatch={() => watchAdToDoubleRewards(completion.sessionId)}
               />
             )}
@@ -249,8 +249,8 @@ function LevelCleared({ completion, level, rewards, lesson, reducedMotion }: Lev
   const stars = completion.stars ?? 0;
   const isMini = isMiniResult(completion);
   const size = PLAY_BOARD_SIZES[completion.difficulty];
-  const credits = rewards?.grants.reduce((sum, grant) => sum + grant.credits, 0) ?? 0;
-  const paid = rewards?.doubled ? credits * 2 : credits;
+  const coins = rewards?.grants.reduce((sum, grant) => sum + grant.coins, 0) ?? 0;
+  const paid = rewards?.doubled ? coins * 2 : coins;
   const reviewCount = completion.mistakeReview?.length ?? 0;
   const last = level >= LEVEL_COUNT;
 
@@ -292,23 +292,23 @@ function LevelCleared({ completion, level, rewards, lesson, reducedMotion }: Lev
               <Ionicons name="star" size={18} color="#FDB42F" />
               <Text style={styles.pillText}>+{rewards.xp} XP</Text>
             </View>
-            {credits > 0 && (
+            {coins > 0 && (
               <View
                 style={styles.pill}
                 accessible
                 accessibilityLiveRegion="polite"
-                accessibilityLabel={`${rewards.grants.map((grant) => grant.label).join(', ')}: ${paid} hint ${paid === 1 ? 'credit' : 'credits'} added${rewards.doubled ? ', doubled' : ''}`}>
+                accessibilityLabel={`${rewards.grants.map((grant) => grant.label).join(', ')}: ${paid} coins added${rewards.doubled ? ', doubled' : ''}`}>
                 <Ionicons name="bulb" size={18} color={colors.orange} />
-                <Text style={styles.pillText}>+{paid} {paid === 1 ? 'credit' : 'credits'}</Text>
+                <Text style={styles.pillText}>+{paid} coins</Text>
               </View>
             )}
           </View>
         )}
-        {rewards && credits > 0 && !rewards.doubled && (
+        {rewards && coins > 0 && !rewards.doubled && (
           <AdOffer
-            label={`Watch ad: +${credits} more`}
-            detail="Doubles the hint credits from this level"
-            lost="the credits were not doubled"
+            label={`Watch ad: +${coins} more`}
+            detail="Doubles the coins from this level"
+            lost="the coins were not doubled"
             onWatch={() => watchAdToDoubleRewards(completion.sessionId)}
             style={styles.compact}
           />
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
   rewards: { padding: spacing.lg, gap: spacing.sm },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   rewardLabel: { flex: 1 },
-  rewardCredits: { fontSize: 17, fontWeight: '700', color: colors.orangeDeep, fontVariant: ['tabular-nums'] },
+  rewardCoins: { fontSize: 17, fontWeight: '700', color: colors.orangeDeep, fontVariant: ['tabular-nums'] },
   lesson: { padding: spacing.lg, gap: spacing.sm },
   lessonLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   lessonEyebrow: { ...type.label, flex: 1 },

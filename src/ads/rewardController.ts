@@ -1,14 +1,14 @@
 /**
  * Runs one opt-in rewarded ad at a time and turns the SDK's earned-reward event into a
- * local credit grant. Knows nothing about the puzzle; the game only observes its state.
+ * local coin grant. Knows nothing about the puzzle; the game only observes its state.
  */
 import type { AdFailureReason, AdRequestHandle, RewardedAdProvider } from './types';
 
-/** Hint credits granted for one earned reward. */
-export const CREDITS_PER_REWARD = 2;
+/** Coins granted for one earned reward. */
+export const COINS_PER_REWARD = 15;
 
 export type RewardOutcome =
-  | { kind: 'earned'; credits: number; balance: number }
+  | { kind: 'earned'; coins: number; balance: number }
   /** The ad was closed before the reward was earned. */
   | { kind: 'dismissed' }
   | { kind: 'failed'; reason: AdFailureReason | 'grant-error' }
@@ -25,15 +25,15 @@ export interface RewardState {
 
 export interface RewardLedger {
   /** Must be idempotent per grantId: a repeated id never raises the balance twice. */
-  grant(grantId: string, credits: number): Promise<{ granted: boolean; balance: number }>;
+  grant(grantId: string, coins: number): Promise<{ granted: boolean; balance: number }>;
 }
 
-/** One ad's reward. Without it the ad pays the standard hint credits. */
+/** One ad's reward. Without it the ad pays the standard coins. */
 export interface AdReward {
   /** Applies the reward for this ad attempt. Must be idempotent per grantId. */
   grant: (grantId: string) => Promise<{ granted: boolean; balance: number }>;
-  /** Credits reported in the outcome; 0 when the reward is something else. */
-  credits: number;
+  /** Coins reported in the outcome; 0 when the reward is something else. */
+  coins: number;
 }
 
 export interface RewardControllerOptions {
@@ -134,7 +134,7 @@ export class RewardController {
       const earnedOutcome = async (): Promise<RewardOutcome> => {
         const result = await attempt.grant;
         return result
-          ? { kind: 'earned', credits: reward?.credits ?? CREDITS_PER_REWARD, balance: result.balance }
+          ? { kind: 'earned', coins: reward?.coins ?? COINS_PER_REWARD, balance: result.balance }
           : { kind: 'failed', reason: 'grant-error' };
       };
 
@@ -154,7 +154,7 @@ export class RewardController {
         onEarned: () => {
           // One grant per attempt, however many times the SDK repeats the event.
           if (attempt.grant) return;
-          attempt.grant = (reward ? reward.grant(attempt.id) : this.options.ledger.grant(attempt.id, CREDITS_PER_REWARD))
+          attempt.grant = (reward ? reward.grant(attempt.id) : this.options.ledger.grant(attempt.id, COINS_PER_REWARD))
             .then((result) => {
               this.options.onBalance(result.balance);
               return result;

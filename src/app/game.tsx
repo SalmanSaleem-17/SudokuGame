@@ -1,12 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { Alert, BackHandler, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
 import { DIFFICULTY_NAMES } from '../engine/grader';
 import { findConflicts } from '../engine/grid';
+import { FREE_UNDOS, UNDO_COST, undoPayment } from '../game/coins';
 import { boardContinueOffer } from '../game/continue';
 import { parseDateKey } from '../game/daily';
+import { hintsAvailable } from '../game/hintAccess';
 import { TECHNIQUE_PACKS } from '../game/learning';
 import { EMPTY_OVERLAY, Overlay } from '../game/overlay';
 import {
@@ -22,12 +24,12 @@ import {
   getTimeLimitMs,
   incorrectCells,
   isGiven,
+  freeUndosLeft,
   redoMove,
   setTint,
   toggleNote,
-  undoMove,
 } from '../game/session';
-import { appStore, clock, completeSession, flushSession, mutateSession, quitSession, startLevel } from '../state/app';
+import { appStore, clock, completeSession, flushSession, mutateSession, quitSession, startLevel, undoSession } from '../state/app';
 import { useStore } from '../state/store';
 import { ContinueWithAd } from '../ui/AdOffer';
 import { Board, TINT_COLORS } from '../ui/Board';
@@ -67,7 +69,9 @@ export default function GameScreen() {
   const session = useStore(appStore, (s) => s.sessions[slot]);
   const settings = useStore(appStore, (s) => s.settings);
   const reducedMotion = useReducedMotion();
-  const credits = useStore(appStore, (s) => s.credits);
+  const coins = useStore(appStore, (s) => s.coins);
+  const hintStock = useStore(appStore, (s) => s.hintStock);
+  const undoStock = useStore(appStore, (s) => s.undoStock);
   const adIdle = useStore(appStore, (s) => s.reward.phase === 'idle');
   const canRequestAds = useStore(appStore, (s) => s.ads.canRequestAds);
 
@@ -204,9 +208,23 @@ export default function GameScreen() {
     if (selected !== null) mutateSession(slot, (s) => eraseCell(s, selected));
   }, [selected, slot]);
 
+  // A paid undo is saved before it shows, so a second tap waits for the first to finish.
+  const undoBusy = useRef(false);
   const onUndo = useCallback(() => {
-    mutateSession(slot, undoMove);
-  }, [slot]);
+    if (undoBusy.current) return;
+    undoBusy.current = true;
+    void undoSession(slot).then((result) => {
+      undoBusy.current = false;
+      if (result === 'insufficient') {
+        Alert.alert('No free undos left', `This game’s ${FREE_UNDOS} free undos are used. An extra undo costs ${UNDO_COST} coins, and you have ${appStore.getState().coins}.`, [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Get coins', onPress: () => router.push('/coins') },
+        ]);
+      } else if (result === 'error') {
+        Alert.alert('Undo was not saved', 'No coins were spent. Try again.');
+      }
+    });
+  }, [slot, router]);
 
   const onRedo = useCallback(() => {
     mutateSession(slot, redoMove);
@@ -343,7 +361,14 @@ export default function GameScreen() {
           : session.techniquePack ? TECHNIQUE_PACKS[session.techniquePack].title : 'Sudoku';
   const highlightDigit =
     settings.numberFirst && armedDigit !== 0 ? armedDigit : selected !== null ? session.values[selected] : 0;
-  const hintsRemaining = credits + Number(!session.freeHintUsed);
+  const hintsRemaining = hintsAvailable(session, { coins, hints: hintStock });
+  // In a Play Now game the Undo button shows what the next undo costs: free ones left, then one bought, then coins.
+  const undoCost = undoPayment(session, { coins, undos: undoStock });
+  const freeUndos = freeUndosLeft(session, FREE_UNDOS) ?? 0;
+  const undoCorner = undoCost === 'unlimited' ? undefined
+    : undoCost === 'free' ? { text: String(freeUndos), label: `${freeUndos} free ${freeUndos === 1 ? 'undo' : 'undos'} left` }
+      : undoCost === 'stock' ? { text: String(undoStock), label: undoStock === 1 ? 'uses your extra undo' : `uses one of your ${undoStock} extra undos` }
+        : { text: `−${UNDO_COST}`, label: `costs ${UNDO_COST} coins`, quiet: undoCost === 'none' };
   const showTimer = slot === 'challenge' || settings.timer || timeLimitMs !== null;
   const showMistakes = mistakeRule !== 'off' && (slot === 'challenge' || mistakeLimit !== null || settings.mistakeFeedback);
   const mistakesLabel = mistakeLimit === null ? `${session.mistakes}` : `${session.mistakes}/${mistakeLimit}`;
@@ -513,7 +538,7 @@ export default function GameScreen() {
             ) : (
               <>
                 <View style={styles.tools}>
-                  <Tool icon="arrow-undo-outline" label="Undo" onPress={onUndo} disabled={paused || session.undo.length === 0} />
+                  <Tool icon="arrow-undo-outline" label="Undo" corner={undoCorner} onPress={onUndo} disabled={paused || session.undo.length === 0} />
                   <Tool icon="arrow-redo-outline" label="Redo" onPress={onRedo} disabled={paused || !session.redo?.length} />
                   <Tool icon="backspace-outline" label="Erase" onPress={onErase} disabled={paused || !clearable} />
                   <Tool
@@ -617,13 +642,15 @@ interface ToolProps {
   label: string;
   badge?: string;
   cornerCount?: number;
+  /** A short mark in the corner, such as what the next undo costs, and how a screen reader says it. */
+  corner?: { text: string; label: string; quiet?: boolean };
   checked?: boolean;
   warm?: boolean;
   disabled?: boolean;
   onPress: () => void;
 }
 
-function Tool({ icon, label, badge, cornerCount, checked, warm, disabled, onPress }: ToolProps) {
+function Tool({ icon, label, badge, cornerCount, corner, checked, warm, disabled, onPress }: ToolProps) {
   const labelColor = disabled ? colors.textFaint : checked ? colors.onAccent : colors.text;
   const iconColor = disabled || checked ? labelColor : warm ? colors.accent : colors.textDim;
   return (
@@ -631,7 +658,8 @@ function Tool({ icon, label, badge, cornerCount, checked, warm, disabled, onPres
       onPress={onPress}
       disabled={disabled}
       accessibilityRole={checked === undefined ? 'button' : 'switch'}
-      accessibilityLabel={cornerCount === undefined ? label : `${label}, ${cornerCount} ${cornerCount === 1 ? 'hint' : 'hints'} remaining`}
+      accessibilityLabel={corner ? `${label}, ${corner.label}`
+        : cornerCount === undefined ? label : `${label}, ${cornerCount} ${cornerCount === 1 ? 'hint' : 'hints'} remaining`}
       accessibilityState={{ disabled: !!disabled, checked }}
       style={({ pressed }) => [
         styles.tool,
@@ -649,6 +677,12 @@ function Tool({ icon, label, badge, cornerCount, checked, warm, disabled, onPres
           <Text style={[styles.toolBadgeText, { color: iconColor }]} maxFontSizeMultiplier={1.4} numberOfLines={1} adjustsFontSizeToFit>
             {badge}
           </Text>
+        </View>
+      )}
+      {corner && (
+        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={[styles.counterBadge, (corner.quiet || disabled) && styles.counterBadgeQuiet]}>
+          <Text allowFontScaling={false} style={[styles.counterBadgeText, (corner.quiet || disabled) && styles.counterBadgeTextQuiet]}>{corner.text}</Text>
         </View>
       )}
       {cornerCount !== undefined && (

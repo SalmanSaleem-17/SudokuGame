@@ -1,5 +1,5 @@
 /**
- * Badges, all computed from finished games. Each pays a one-time hint-credit reward
+ * Badges, all computed from finished games. Each pays a one-time hint-coin reward
  * the moment it is first earned.
  */
 import { ENABLED_DIFFICULTIES } from '../data/pool';
@@ -27,8 +27,8 @@ export interface Achievement {
   icon: string;
   progress: number;
   goal: number;
-  /** Hint credits paid once, when the badge is first earned. */
-  credits: number;
+  /** Coins paid once, when the badge is first earned. */
+  coins: number;
 }
 
 export function achievementsFor(completions: readonly AchievementResult[], streakDays: readonly string[]): Achievement[] {
@@ -56,28 +56,28 @@ export function achievementsFor(completions: readonly AchievementResult[], strea
   const solved = completions.length;
 
   return [
-    { key: 'first-solve', title: 'First solve', description: 'Solve your first puzzle.', icon: 'trophy-outline', progress: solved, goal: 1, credits: 1 },
-    { key: 'ten-solves', title: 'Ten solves', description: 'Solve 10 puzzles.', icon: 'medal-outline', progress: solved, goal: 10, credits: 2 },
-    { key: 'fifty-solves', title: 'Fifty solves', description: 'Solve 50 puzzles.', icon: 'medal-outline', progress: solved, goal: 50, credits: 3 },
-    { key: 'hundred-solves', title: 'Century', description: 'Solve 100 puzzles.', icon: 'medal', progress: solved, goal: 100, credits: 5 },
+    { key: 'first-solve', title: 'First solve', description: 'Solve your first puzzle.', icon: 'trophy-outline', progress: solved, goal: 1, coins: 5 },
+    { key: 'ten-solves', title: 'Ten solves', description: 'Solve 10 puzzles.', icon: 'medal-outline', progress: solved, goal: 10, coins: 10 },
+    { key: 'fifty-solves', title: 'Fifty solves', description: 'Solve 50 puzzles.', icon: 'medal-outline', progress: solved, goal: 50, coins: 15 },
+    { key: 'hundred-solves', title: 'Century', description: 'Solve 100 puzzles.', icon: 'medal', progress: solved, goal: 100, coins: 25 },
     {
       key: 'every-difficulty', title: 'Every difficulty', description: 'Solve a puzzle at each available difficulty.', icon: 'layers-outline',
       progress: ENABLED_DIFFICULTIES.filter((difficulty) => solvedDifficulties.has(difficulty)).length,
-      goal: ENABLED_DIFFICULTIES.length, credits: 2,
+      goal: ENABLED_DIFFICULTIES.length, coins: 10,
     },
-    { key: 'no-hints', title: 'No hints', description: 'Solve a 9×9 puzzle without using hints.', icon: 'star-outline', progress: withoutHints, goal: 1, credits: 1 },
-    { key: 'flawless', title: 'Flawless', description: 'Solve a 9×9 puzzle without a single mistake.', icon: 'sparkles-outline', progress: flawless, goal: 1, credits: 2 },
-    { key: 'expert-solve', title: 'Expert', description: 'Solve an Expert puzzle.', icon: 'ribbon-outline', progress: expert, goal: 1, credits: 3 },
-    { key: 'first-daily', title: 'First daily', description: 'Finish a Daily Puzzle.', icon: 'calendar-outline', progress: dailyDates.size, goal: 1, credits: 1 },
-    { key: 'daily-30', title: 'Daily regular', description: 'Finish 30 Daily Puzzles.', icon: 'calendar', progress: dailyDates.size, goal: 30, credits: 3 },
-    { key: 'streak-3', title: 'Three-day streak', description: 'Finish Daily Puzzles on 3 consecutive days.', icon: 'flame-outline', progress: streak, goal: 3, credits: 1 },
-    { key: 'streak-7', title: 'Week streak', description: 'Finish Daily Puzzles on 7 consecutive days.', icon: 'flame-outline', progress: streak, goal: 7, credits: 2 },
-    { key: 'streak-30', title: 'Month streak', description: 'Finish Daily Puzzles on 30 consecutive days.', icon: 'flame', progress: streak, goal: 30, credits: 5 },
-    { key: 'weekly-champion', title: 'Weekly Champion', description: 'Solve all three stages of a Weekly Challenge.', icon: 'ribbon-outline', progress: weeklyBadgeWeeks(completions).length, goal: 1, credits: 2 },
-    { key: 'levels-10', title: 'Climber', description: 'Clear 10 levels.', icon: 'trending-up-outline', progress: cleared, goal: 10, credits: 2 },
-    { key: 'track-complete', title: 'Track complete', description: `Clear all ${LEVEL_COUNT} levels of one difficulty.`, icon: 'flag-outline', progress: bestTrack, goal: LEVEL_COUNT, credits: 5 },
-    { key: 'stars-30', title: 'Star collector', description: 'Earn 30 stars in Levels.', icon: 'star-half-outline', progress: stars, goal: 30, credits: 2 },
-    { key: 'perfect-10', title: 'Perfectionist', description: 'Earn 3 stars on 10 levels.', icon: 'star', progress: perfect, goal: 10, credits: 3 },
+    { key: 'no-hints', title: 'No hints', description: 'Solve a 9×9 puzzle without using hints.', icon: 'star-outline', progress: withoutHints, goal: 1, coins: 5 },
+    { key: 'flawless', title: 'Flawless', description: 'Solve a 9×9 puzzle without a single mistake.', icon: 'sparkles-outline', progress: flawless, goal: 1, coins: 10 },
+    { key: 'expert-solve', title: 'Expert', description: 'Solve an Expert puzzle.', icon: 'ribbon-outline', progress: expert, goal: 1, coins: 15 },
+    { key: 'first-daily', title: 'First daily', description: 'Finish a Daily Puzzle.', icon: 'calendar-outline', progress: dailyDates.size, goal: 1, coins: 5 },
+    { key: 'daily-30', title: 'Daily regular', description: 'Finish 30 Daily Puzzles.', icon: 'calendar', progress: dailyDates.size, goal: 30, coins: 15 },
+    { key: 'streak-3', title: 'Three-day streak', description: 'Finish Daily Puzzles on 3 consecutive days.', icon: 'flame-outline', progress: streak, goal: 3, coins: 5 },
+    { key: 'streak-7', title: 'Week streak', description: 'Finish Daily Puzzles on 7 consecutive days.', icon: 'flame-outline', progress: streak, goal: 7, coins: 10 },
+    { key: 'streak-30', title: 'Month streak', description: 'Finish Daily Puzzles on 30 consecutive days.', icon: 'flame', progress: streak, goal: 30, coins: 25 },
+    { key: 'weekly-champion', title: 'Weekly Champion', description: 'Solve all three stages of a Weekly Challenge.', icon: 'ribbon-outline', progress: weeklyBadgeWeeks(completions).length, goal: 1, coins: 10 },
+    { key: 'levels-10', title: 'Climber', description: 'Clear 10 levels.', icon: 'trending-up-outline', progress: cleared, goal: 10, coins: 10 },
+    { key: 'track-complete', title: 'Track complete', description: `Clear all ${LEVEL_COUNT} levels of one difficulty.`, icon: 'flag-outline', progress: bestTrack, goal: LEVEL_COUNT, coins: 25 },
+    { key: 'stars-30', title: 'Star collector', description: 'Earn 30 stars in Levels.', icon: 'star-half-outline', progress: stars, goal: 30, coins: 10 },
+    { key: 'perfect-10', title: 'Perfectionist', description: 'Earn 3 stars on 10 levels.', icon: 'star', progress: perfect, goal: 10, coins: 15 },
   ];
 }
 

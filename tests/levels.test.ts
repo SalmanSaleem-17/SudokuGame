@@ -12,6 +12,7 @@ import {
   LEVEL_COUNT, MAX_EXTRA_MISTAKES, isLevelUnlocked, levelProgress, levelPuzzle, levelRules, levelStars, miniLevelIndex, nextLevel,
 } from '../src/game/levels';
 import { MINI_CLASSIC_KEY, MINI_LEVEL_KEY, createMiniLevel, enterMiniClassic, miniClassicStatus, miniClassicTimeLimit, miniMistakeLimit, readMiniClassic, type MiniClassicSession } from '../src/game/miniClassic';
+import { DAILY_COINS, LEVEL_CLEAR_COINS, STREAK_COINS, WEEKLY_COINS } from '../src/game/coins';
 import { completionXp, playerLevel, rewardsForCompletion, xpForLevel, type RewardResult } from '../src/game/rewards';
 import {
   createLevelSession, createSession, enterDigit, fillNotes, getMistakeLimit, getSessionFailure, getTimeLimitMs,
@@ -309,19 +310,32 @@ describe('rewards', () => {
     expect(rewardsForCompletion(before, late, []).map((g) => g.id)).not.toContain('daily:2026-10-01');
   });
 
-  it('pays every fifth level once, on its first clear', () => {
+  it('pays every level once, on its first clear', () => {
     const level = (n: number, id: string) => result({ sessionId: id, slot: 'level', level: n, stars: 2 });
-    const before = [1, 2, 3, 4].map((n) => level(n, `l${n}`));
-    expect(rewardsForCompletion(before, level(4, 'again'), []).map((g) => g.id)).not.toContain('level:hard:4');
-    const fifth = rewardsForCompletion(before, level(5, 'l5'), []);
-    expect(fifth.find((g) => g.id === 'level:hard:5')).toMatchObject({ credits: 2 });
-    expect(rewardsForCompletion([...before, level(5, 'l5')], level(5, 'replay'), []).map((g) => g.id)).not.toContain('level:hard:5');
+    const before = [1, 2, 3].map((n) => level(n, `l${n}`));
+    expect(rewardsForCompletion(before, level(3, 'again'), []).map((g) => g.id)).not.toContain('level:hard:3');
+    const fourth = rewardsForCompletion(before, level(4, 'l4'), []);
+    expect(fourth.find((g) => g.id === 'level:hard:4')).toMatchObject({ coins: LEVEL_CLEAR_COINS, label: 'Level 4 cleared' });
+    expect(rewardsForCompletion([...before, level(4, 'l4')], level(4, 'replay'), []).map((g) => g.id)).not.toContain('level:hard:4');
   });
 
-  it('pays a player level when experience crosses its threshold', () => {
+  it('pays the table amounts for the Daily Puzzle, a seven-day streak and a finished Weekly Challenge', () => {
+    const daily = (day: number) => result({ sessionId: `d${day}`, slot: 'daily', dateKey: `2026-11-0${day}`, completedAt: at(2026, 11, day) });
+    const week = [1, 2, 3, 4, 5, 6].map(daily);
+    const seventh = rewardsForCompletion(week, daily(7), []);
+    expect(seventh.find((g) => g.id === 'daily:2026-11-07')).toMatchObject({ coins: DAILY_COINS });
+    expect(seventh.find((g) => g.id === 'streak:2026-11-07')).toMatchObject({ coins: STREAK_COINS });
+
+    const stage = (difficulty: 'easy' | 'medium' | 'hard') => result({ sessionId: `w-${difficulty}`, slot: 'weekly', dateKey: '2026-11-23', difficulty });
+    expect(rewardsForCompletion([stage('easy')], stage('medium'), []).map((g) => g.id)).not.toContain('weekly:2026-11-23');
+    const last = rewardsForCompletion([stage('easy'), stage('medium')], stage('hard'), []);
+    expect(last.find((g) => g.id === 'weekly:2026-11-23')).toMatchObject({ coins: WEEKLY_COINS });
+  });
+
+  it('pays nothing for reaching a new player level', () => {
     const before = [result({ sessionId: 'a' })]; // 70 xp
     const grants = rewardsForCompletion(before, result({ sessionId: 'b', completedAt: at(2026, 11, 2) }), []);
-    expect(grants.map((g) => g.id)).toContain('player-level:2');
+    expect(grants.some((g) => g.id.startsWith('player-level:'))).toBe(false);
   });
 
   it('counts mini boards as solves but not as hint-free or flawless 9×9 games', () => {
@@ -371,10 +385,10 @@ describe('reward storage', () => {
 
   it('pays each reward id once, even when the same rewards are submitted again', async () => {
     const { repo, restart } = await setup();
-    const grants = [{ id: 'daily:2026-11-01', credits: 1 }, { id: 'achievement:first-solve', credits: 1 }];
+    const grants = [{ id: 'daily:2026-11-01', coins: 1 }, { id: 'achievement:first-solve', coins: 1 }];
     expect(await repo.grantRewards(grants, 1)).toEqual({ granted: grants, balance: 2 });
-    expect(await repo.grantRewards([...grants, { id: 'level:easy:5', credits: 2 }], 2)).toEqual({
-      granted: [{ id: 'level:easy:5', credits: 2 }], balance: 4,
+    expect(await repo.grantRewards([...grants, { id: 'level:easy:5', coins: 2 }], 2)).toEqual({
+      granted: [{ id: 'level:easy:5', coins: 2 }], balance: 4,
     });
     expect(await (await restart()).grantRewards(grants, 3)).toEqual({ granted: [], balance: 4 });
   });
@@ -390,7 +404,7 @@ describe('reward storage', () => {
     const twice = { ...failed, level: { ...failed.level!, extraMistakes: 2 } };
     expect((await repo.grantSessionReward('ad-1', twice, 3)).granted).toBe(false);
     expect((await repo.loadSessions()).level?.level?.extraMistakes).toBe(1);
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
   });
 
   it('stores a repaired streak day once per ad', async () => {
@@ -407,11 +421,11 @@ describe('reward storage', () => {
       const provider = new MockAdProvider();
       const controller = new RewardController({
         provider, newAttemptId: () => 'attempt-1', onBalance: () => undefined,
-        ledger: { grant: (id, credits) => repo.grantReward(id, credits, 1) },
+        ledger: { grant: (id, coins) => repo.grantReward(id, coins, 1) },
       });
       const failed = wrongEntries(startLevel('hard', 30, 'lvl-30'), 8);
       const watching = controller.watchAd({
-        credits: 0,
+        coins: 0,
         grant: (grantId) => repo.grantSessionReward(grantId, { ...failed, level: { ...failed.level!, extraMistakes: 1 } }, 2),
       });
       expect(await controller.watchAd()).toEqual({ kind: 'busy' });
@@ -420,17 +434,17 @@ describe('reward storage', () => {
       provider.lastRequest.emit('earned');
       provider.lastRequest.emit('closed');
       await vi.advanceTimersByTimeAsync(0);
-      expect(await watching).toEqual({ kind: 'earned', credits: 0, balance: 0 });
+      expect(await watching).toEqual({ kind: 'earned', coins: 0, balance: 0 });
       expect((await repo.loadSessions()).level?.level?.extraMistakes).toBe(1);
-      expect(await repo.getCredits()).toBe(0);
+      expect(await repo.getCoins()).toBe(0);
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it('resets games and results but keeps credits, settings and paid rewards', async () => {
+  it('resets games and results but keeps coins, settings and paid rewards', async () => {
     const { repo } = await setup();
-    await repo.grantRewards([{ id: 'level:easy:5', credits: 2 }], 1);
+    await repo.grantRewards([{ id: 'level:easy:5', coins: 2 }], 1);
     await repo.saveSettings({ ...await repo.loadSettings(), boardTheme: 'light' });
     await repo.saveSession(createSession(puzzlesOf('easy')[0], 'classic', 'c', 1), 1);
     await repo.recordCompletion(solve(startLevel('hard', 1, 'l1')), 2);
@@ -442,23 +456,23 @@ describe('reward storage', () => {
     expect(await repo.listCompletions()).toEqual([]);
     expect(await repo.loadModeProgress('streak-repairs')).toBeNull();
     expect((await repo.loadSettings()).boardTheme).toBe('light');
-    expect(await repo.getCredits()).toBe(2);
+    expect(await repo.getCoins()).toBe(2);
     // The same reward cannot be earned a second time after a reset.
-    expect(await repo.grantRewards([{ id: 'level:easy:5', credits: 2 }], 3)).toEqual({ granted: [], balance: 2 });
+    expect(await repo.grantRewards([{ id: 'level:easy:5', coins: 2 }], 3)).toEqual({ granted: [], balance: 2 });
   });
 
-  it('restores a backup on another device without carrying credits across', async () => {
+  it('restores a backup on another device without carrying coins across', async () => {
     const source = await setup();
     const classic = createSession(puzzlesOf('hard')[0], 'classic', 'c', 1);
     await source.repo.saveSession(classic, 1);
     await source.repo.recordCompletion({ ...solve(startLevel('hard', 1, 'l1')), elapsedMs: 90_000 }, 2);
     await source.repo.saveSettings({ ...await source.repo.loadSettings(), boardTheme: 'contrast' });
     await source.repo.saveModeProgress('streak-repairs', ['2026-11-09']);
-    await source.repo.grantRewards([{ id: 'daily:2026-11-01', credits: 5 }], 3);
+    await source.repo.grantRewards([{ id: 'daily:2026-11-01', coins: 5 }], 3);
     const backup = JSON.parse(JSON.stringify(await source.repo.exportData(4)));
 
     const target = await setup();
-    await target.repo.grantRewards([{ id: 'x', credits: 1 }], 1);
+    await target.repo.grantRewards([{ id: 'x', coins: 1 }], 1);
     await target.repo.saveSession(createSession(puzzlesOf('easy')[1], 'classic', 'old', 1), 1);
     await target.repo.importData(backup);
 
@@ -466,7 +480,7 @@ describe('reward storage', () => {
     expect(await target.repo.listCompletions()).toMatchObject([{ sessionId: 'l1', slot: 'level', level: 1, stars: 3, timeMs: 90_000 }]);
     expect((await target.repo.loadSettings()).boardTheme).toBe('contrast');
     expect(await target.repo.loadModeProgress('streak-repairs')).toEqual(['2026-11-09']);
-    expect(await target.repo.getCredits()).toBe(1);
+    expect(await target.repo.getCoins()).toBe(1);
   });
 
   it('refuses a file that is not a valid backup and leaves saved data untouched', async () => {

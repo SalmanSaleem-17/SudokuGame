@@ -4,7 +4,7 @@ import type { RewardOutcome } from '../ads/rewardController';
 
 /**
  * What to tell the player when an ad did not end in a reward. `lost` finishes the sentence
- * about an ad closed early, for example "no credits were added".
+ * about an ad closed early, for example "no coins were added".
  */
 export function adOutcomeMessage(outcome: RewardOutcome, lost: string): string | null {
   if (outcome.kind === 'dismissed') return `The ad was closed before it finished, so ${lost}.`;

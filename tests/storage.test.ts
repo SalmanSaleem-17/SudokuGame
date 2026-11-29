@@ -4,11 +4,12 @@ import puzzles from '../src/data/puzzles.json';
 import type { PuzzleRecord } from '../src/engine/pool';
 import { createChallenge, decodeChallenge, decodeChallengeScore, encodeChallengeScore } from '../src/game/challenge';
 import { WEEKLY_DIFFICULTIES, weeklyBadgeWeeks, weeklyPuzzleFor } from '../src/game/events';
+import { HINT_COST } from '../src/game/coins';
 import { evaluateHint, withHintRevealed } from '../src/game/hintAccess';
 import { puzzlesForPack } from '../src/game/learning';
 import { Session, createChallengeSession, createSession, createTechniqueSession, enterDigit, getSessionFailure, redoMove, toggleNote, undoMove } from '../src/game/session';
 import { Database } from '../src/storage/database';
-import { InsufficientCreditsError, OwnChallengeScoreError, Repository, SCHEMA_VERSION } from '../src/storage/repository';
+import { InsufficientCoinsError, OwnChallengeScoreError, Repository, SCHEMA_VERSION } from '../src/storage/repository';
 import { createMemoryDb, nodeDriver } from './helpers';
 
 const POOL = puzzles as PuzzleRecord[];
@@ -22,6 +23,9 @@ async function setup() {
   return { db, repo, restart };
 }
 
+/** A wallet holding enough coins for this many hints, and no hints bought ahead. */
+const coins = (hints: number) => ({ coins: hints * HINT_COST, hints: 0 });
+
 function solveAll(session: Session): Session {
   let s = session;
   for (let cell = 0; cell < 81; cell++) if (s.values[cell] === 0) s = enterDigit(s, cell, s.solution[cell], SMART);
@@ -30,10 +34,10 @@ function solveAll(session: Session): Session {
 
 /** Reveals the next hint the way the app does: evaluate, then persist with its payment. */
 async function reveal(repo: Repository, session: Session) {
-  const offer = evaluateHint(session, await repo.getCredits());
+  const offer = evaluateHint(session, await repo.getWallet());
   if (offer.kind !== 'available') return { offer, session, charged: false };
   const next = withHintRevealed(session, offer.hint, offer.cost);
-  const { charged } = await repo.spendHint(next, offer.cost, 1);
+  const { charged } = await repo.spendHint(next, offer.cost, HINT_COST, 1);
   return { offer, session: next, charged };
 }
 
@@ -45,10 +49,10 @@ function applyHint(session: Session): Session {
 }
 
 describe('first launch', () => {
-  it('starts with defaults, no sessions and no credits, with nothing but local storage', async () => {
+  it('starts with defaults, no sessions and no coins, with nothing but local storage', async () => {
     const { repo } = await setup();
     expect(await repo.loadSessions()).toEqual({ classic: null, daily: null, challenge: null, technique: null, weekly: null, level: null });
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
     expect((await repo.loadSettings()).timer).toBe(true);
     expect(await repo.listCompletions()).toEqual([]);
   });
@@ -74,7 +78,7 @@ describe('first launch', () => {
     expect(await (await restart()).listCompletions()).toEqual(await upgraded.listCompletions());
   });
 
-  it('upgrades a version 1 save with its puzzle, credits and completion intact', async () => {
+  it('upgrades a version 1 save with its puzzle, coins and completion intact', async () => {
     const { db, repo, restart } = await setup();
     const classic = createSession(POOL[0], 'classic', 'c1', 1);
     const daily = solveAll(createSession(POOL[1], 'daily', 'd1', 2, '2026-11-21'));
@@ -95,8 +99,57 @@ describe('first launch', () => {
 
     const upgraded = await restart();
     expect((await upgraded.loadSessions()).classic).toEqual(classic);
-    expect(await upgraded.getCredits()).toBe(2);
+    expect(await upgraded.getCoins()).toBe(2);
     expect(await upgraded.getDailyCompletion('2026-11-21')).toMatchObject({ sessionId: 'd1', challengeCode: null });
+  });
+
+  it('turns hint credits into coins once: ten coins for each credit, with the old spends kept', async () => {
+    const { db, repo, restart } = await setup();
+    await repo.grantReward('old-ad', 2, 4);
+    await repo.grantReward('daily:2026-11-21', 1, 5);
+    // Put the database back to how it was before coins: no stock columns, no spend log, one old hint spend.
+    db.exec(`
+      ALTER TABLE wallet DROP COLUMN hints;
+      ALTER TABLE wallet DROP COLUMN undos;
+      DROP TABLE coin_spends;
+      INSERT INTO credit_spends (session_id, board_key, created_at) VALUES ('c1', 'board', 6);
+      PRAGMA user_version = 5;
+    `);
+
+    const upgraded = await restart();
+    expect(await upgraded.getWallet()).toEqual({ coins: 30, hints: 0, undos: 0 });
+    expect(await upgraded.listWalletEntries(10)).toEqual([
+      { type: 'spend', ref: 'hint', amount: HINT_COST, at: 6 },
+      { type: 'earn', ref: 'daily:2026-11-21', amount: 10, at: 5 },
+      { type: 'earn', ref: 'old-ad', amount: 20, at: 4 },
+    ]);
+    // Opening it again changes nothing.
+    expect(await (await restart()).getCoins()).toBe(30);
+    expect(db.prepare('PRAGMA user_version').get()).toMatchObject({ user_version: SCHEMA_VERSION });
+  });
+
+  it('buys hints, extra undos and one-time items only when the coins are there', async () => {
+    const { repo } = await setup();
+    await expect(repo.buyItem('hint', HINT_COST, 1)).rejects.toBeInstanceOf(InsufficientCoinsError);
+    await repo.grantReward('ad', 25, 1);
+    expect(await repo.buyItem('hint', HINT_COST, 2)).toEqual({ coins: 15, hints: 1, undos: 0 });
+    expect(await repo.buyItem('undo', 5, 3)).toEqual({ coins: 10, hints: 1, undos: 1 });
+    expect(await repo.buyOnce('theme:ocean', 10, 4)).toEqual({ bought: true, wallet: { coins: 0, hints: 1, undos: 1 } });
+    // Owned already: nothing is charged, even with no coins left.
+    expect(await repo.buyOnce('theme:ocean', 10, 5)).toEqual({ bought: false, wallet: { coins: 0, hints: 1, undos: 1 } });
+    await expect(repo.buyOnce('theme:rose', 10, 6)).rejects.toBeInstanceOf(InsufficientCoinsError);
+    expect(await repo.listGrantIds('theme:')).toEqual(['theme:ocean']);
+
+    // A hint bought ahead of time pays for a hint without touching the coins.
+    let s = createSession(POOL[0], 'classic', 'c1', 1);
+    await repo.saveSession(s, 1);
+    s = applyHint((await reveal(repo, s)).session);
+    const stocked = await reveal(repo, s);
+    expect(stocked.offer).toMatchObject({ kind: 'available', cost: 'stock' });
+    expect(stocked.charged).toBe(true);
+    expect(await repo.getWallet()).toEqual({ coins: 0, hints: 0, undos: 1 });
+    // The stock is gone and there are no coins, so the next hint cannot be paid for.
+    expect((await reveal(repo, applyHint(stocked.session))).offer.kind).toBe('needCoins');
   });
 
   it('refuses data written by a newer schema', async () => {
@@ -322,7 +375,7 @@ describe('hint payment', () => {
     const { repo } = await setup();
     const s = createSession(POOL[0], 'classic', 'c1', 1);
     await repo.saveSession(s, 1);
-    expect(evaluateHint(s, 0)).toMatchObject({ kind: 'available', cost: 'free' });
+    expect(evaluateHint(s, coins(0))).toMatchObject({ kind: 'available', cost: 'free' });
     // Looking at the offer changes nothing.
     expect((await repo.loadSessions()).classic?.freeHintUsed).toBe(false);
 
@@ -338,69 +391,69 @@ describe('hint payment', () => {
     const s = createSession(POOL[0], 'classic', 'c1', 1);
     await repo.saveSession(s, 1);
     const { session } = await reveal(repo, s);
-    expect(evaluateHint(session, 0).kind).toBe('owned');
-    expect(evaluateHint(session, 5).kind).toBe('owned');
+    expect(evaluateHint(session, coins(0)).kind).toBe('owned');
+    expect(evaluateHint(session, coins(5)).kind).toBe('owned');
     // Editing the board and returning to the same position is still free.
     const cell = session.values.findIndex((v) => v === 0);
     const detour = undoMove(enterDigit(session, cell, session.solution[cell], SMART));
-    expect(evaluateHint(detour, 0).kind).toBe('owned');
+    expect(evaluateHint(detour, coins(0)).kind).toBe('owned');
   });
 
-  it('asks for credits after the free hint, and a new session gets a new free hint', async () => {
+  it('asks for coins after the free hint, and a new session gets a new free hint', async () => {
     const { repo } = await setup();
     const s = createSession(POOL[0], 'classic', 'c1', 1);
     await repo.saveSession(s, 1);
     const moved = applyHint((await reveal(repo, s)).session);
-    expect(evaluateHint(moved, 0).kind).toBe('needCredits');
-    expect(evaluateHint(createSession(POOL[3], 'classic', 'c2', 2), 0)).toMatchObject({ kind: 'available', cost: 'free' });
+    expect(evaluateHint(moved, coins(0)).kind).toBe('needCoins');
+    expect(evaluateHint(createSession(POOL[3], 'classic', 'c2', 2), coins(0))).toMatchObject({ kind: 'available', cost: 'free' });
   });
 
-  it('spends one credit per paid hint, with the explanation saved in the same transaction', async () => {
+  it('spends the price of a hint per paid hint, with the explanation saved in the same transaction', async () => {
     const { repo, restart } = await setup();
-    await repo.grantReward('grant-1', 2, 1);
+    await repo.grantReward('grant-1', HINT_COST * 2, 1);
     let s = createSession(POOL[0], 'classic', 'c1', 1);
     await repo.saveSession(s, 1);
     s = applyHint((await reveal(repo, s)).session);
 
     const paid = await reveal(repo, s);
-    expect(paid.offer).toMatchObject({ kind: 'available', cost: 'credit' });
+    expect(paid.offer).toMatchObject({ kind: 'available', cost: 'coins' });
     expect(paid.charged).toBe(true);
-    expect(await repo.getCredits()).toBe(1);
+    expect(await repo.getCoins()).toBe(HINT_COST);
 
     const reopened = await restart();
     const loaded = (await reopened.loadSessions()).classic!;
     expect(loaded.hint).toEqual(paid.session.hint);
     expect(loaded.hintsUsed).toBe(2);
-    expect(evaluateHint(loaded, await reopened.getCredits()).kind).toBe('owned');
+    expect(evaluateHint(loaded, await reopened.getWallet()).kind).toBe('owned');
   });
 
   it('never charges twice for the same board, even on a repeated request', async () => {
     const { repo } = await setup();
-    await repo.grantReward('grant-1', 2, 1);
+    await repo.grantReward('grant-1', HINT_COST * 2, 1);
     let s = createSession(POOL[0], 'classic', 'c1', 1);
     await repo.saveSession(s, 1);
     s = applyHint((await reveal(repo, s)).session);
-    const offer = evaluateHint(s, 2);
+    const offer = evaluateHint(s, coins(2));
     if (offer.kind !== 'available') throw new Error('expected an available hint');
     const next = withHintRevealed(s, offer.hint, offer.cost);
     // A double tap issues the same spend twice.
-    const [a, b] = await Promise.all([repo.spendHint(next, 'credit', 2), repo.spendHint(next, 'credit', 2)]);
+    const [a, b] = await Promise.all([repo.spendHint(next, 'coins', HINT_COST, 2), repo.spendHint(next, 'coins', HINT_COST, 2)]);
     expect([a.charged, b.charged]).toEqual([true, false]);
-    expect(await repo.getCredits()).toBe(1);
+    expect(await repo.getCoins()).toBe(HINT_COST);
   });
 
-  it('rolls back completely when there are no credits: no debit, no saved hint', async () => {
+  it('rolls back completely when there are no coins: no debit, no saved hint', async () => {
     const { repo } = await setup();
     let s = createSession(POOL[0], 'classic', 'c1', 1);
     await repo.saveSession(s, 1);
     s = applyHint((await reveal(repo, s)).session);
     await repo.saveSession(s, 2);
-    const offer = evaluateHint(s, 1); // The UI believed a credit existed.
+    const offer = evaluateHint(s, coins(1)); // The UI believed a coin existed.
     if (offer.kind !== 'available') throw new Error('expected an available hint');
-    await expect(repo.spendHint(withHintRevealed(s, offer.hint, 'credit'), 'credit', 3)).rejects.toBeInstanceOf(
-      InsufficientCreditsError,
+    await expect(repo.spendHint(withHintRevealed(s, offer.hint, 'coins'), 'coins', HINT_COST, 3)).rejects.toBeInstanceOf(
+      InsufficientCoinsError,
     );
-    expect(await repo.getCredits()).toBe(0);
+    expect(await repo.getCoins()).toBe(0);
     const stored = (await repo.loadSessions()).classic!;
     expect(stored.hint).toEqual(s.hint);
     expect(stored.hintsUsed).toBe(1);
@@ -418,7 +471,7 @@ describe('hint payment', () => {
 
     const unsupported = { ...s, values: new Array(81).fill(0) };
     expect((await reveal(repo, unsupported)).offer.kind).toBe('none');
-    expect(await repo.getCredits()).toBe(2);
+    expect(await repo.getCoins()).toBe(2);
   });
 });
 
@@ -441,6 +494,6 @@ describe('transactions', () => {
     const { repo } = await setup();
     const results = await Promise.all(Array.from({ length: 20 }, (_, i) => repo.grantReward(`g-${i}`, 2, i)));
     expect(results.map((r) => r.balance).sort((a, b) => a - b)).toEqual(Array.from({ length: 20 }, (_, i) => (i + 1) * 2));
-    expect(await repo.getCredits()).toBe(40);
+    expect(await repo.getCoins()).toBe(40);
   });
 });

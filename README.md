@@ -83,15 +83,16 @@ All automated, in Node, against a real SQLite database (the same SQL the app run
 
 - First launch with no network, completing a puzzle offline, restore after restart (board, notes, undo history, elapsed time, hint state)
 - Notes, smart notes and single-action undo; read-only givens; mistake counting
-- Free hint, free reopen for an unchanged board, credit spending, no charge when blocked or unsupported, rollback when credits run out
+- Free hint, free reopen for an unchanged board, paying with a bought hint or with coins, no charge when blocked or unsupported, rollback when coins run out
 - Daily determinism, midnight rollover, a puzzle staying with its start date, one completion per session and per date
-- Earned reward, early dismissal, no fill, offline, load and show failures, timeout, duplicate callbacks, reward arriving after close, rapid taps, consent ineligibility, spending a credit offline after earning it online
+- Earned reward, early dismissal, no fill, offline, load and show failures, timeout, duplicate callbacks, reward arriving after close, rapid taps, consent ineligibility, spending coins offline after earning them online
 - Ad configuration: test IDs by default, build failure for missing, malformed or test IDs in production
 - Levels: 30 distinct puzzles per difficulty on the right board size, each with one solution; time limits and time-based stars; unlock order; ending on mistakes or time; continuing with one extra mistake or extra time per ad
-- Rewards: experience and player levels, one-time credit rewards (daily, streak, level milestones, badges), never paid twice
+- Rewards: experience and player levels, one-time coin rewards (starting coins, every level's first clear, daily, streak, weekly, badges), never paid twice
 - Streaks: on-time dailies only, repair of yesterday through one ad, applied once per ad
-- Ad rewards: extra time and extra mistakes with their caps, on both board sizes and never for daily, weekly or challenge games; the Speed Round extension counted once; the daily gift once per day; doubling a game's credits once; board theme unlocks that survive a reset
-- Auto-filled notes, colour marks, reset (keeps credits and paid rewards) and backup export and restore (credits excluded)
+- Ad rewards: extra time and extra mistakes with their caps, on both board sizes and never for daily, weekly or challenge games; the Speed Round extension counted once; doubling a game's coins once
+- Coins: buying hints, extra undos and board themes only when the coins are there; three free undos in a Play Now game, then a bought undo, then coins; themes kept through a reset; the upgrade from hint credits (ten coins each)
+- Auto-filled notes, colour marks, reset (keeps the wallet and paid rewards) and backup export and restore (wallet excluded)
 
 ### Not verified on a device
 
@@ -120,15 +121,33 @@ IDs come from environment variables, read in one place (`app.config.ts`); see `.
 - `ADS_MODE=production` (set by the `production` profile in `eas.json`) **fails the build** if an Android ID is missing, malformed, or a Google test ID.
 - For EAS builds, set the production values as EAS environment variables for the production environment rather than committing them.
 
-Reward rules, as implemented: one free hint per 9×9 game; one earned ad reward adds exactly 2 credits; 1 credit buys one hint.
+Coins, as implemented (amounts are in `src/game/coins.ts`). One balance pays for hints, extra undos and board themes.
+
+| Earn | Coins | Paid |
+| --- | --- | --- |
+| Starting balance | 40 | Once per player |
+| Clear a level | 5 | First clear of each level |
+| Daily Puzzle | 10 | Once per day, finished on time |
+| Seven days in a row | 15 | Every seventh day of a streak |
+| Weekly Challenge | 30 | Once per week, after all three stages |
+| Achievement badge | 5 to 25 | Once per badge |
+| Rewarded ad | 15 | Each time the ad earns its reward |
+
+| Spend | Coins | What it buys |
+| --- | --- | --- |
+| Hint | 10 | One hint, after the free hint each 9×9 game includes |
+| Extra undo | 5 | One undo after the three free undos of a Play Now 9×9 game; every other mode has unlimited undo |
+| Board theme | 180 to 1,500 | The theme, for good (three themes are free) |
+
+Hints and extra undos can also be bought ahead of time on the Coins screen and are then used before coins.
 The same rewarded unit also powers the other opt-in offers: one extra mistake or extra time in a Levels stage (each up to
 2 per attempt), one extra mistake in a Play Now game with a mistake limit (up to 2 per game), a 30-second Speed Round
-extension (once per round), doubling the hint credits a finished game paid (once per game), a daily gift of 3 credits
-(once per day), unlocking a board theme (three themes are free), and repairing yesterday's missed daily streak. Every
-offer is a button the player presses; no rewarded ad ever starts on its own. Credits are also earned by playing (daily puzzles, streaks, level milestones,
-badges and player levels), each paid once under a fixed reward id.
-Credits are granted only from the SDK's earned-reward event, recorded with a unique attempt ID in the same SQLite
-transaction as the balance change. The balance is local convenience data: it is not server-verified and is lost on uninstall.
+extension (once per round), doubling the coins a finished game paid (once per game), and repairing yesterday's missed
+daily streak. Every offer is a button the player presses; no rewarded ad ever starts on its own.
+Each reward from playing is paid once under a fixed reward id. Ad coins are granted only from the SDK's earned-reward
+event, recorded with a unique attempt ID in the same SQLite transaction as the balance change. Every spend is logged in
+the same transaction as its debit. The wallet is local convenience data: it is not server-verified and is lost on uninstall.
+Existing hint credits become coins at ten coins each the first time the updated app opens.
 
 The Level Cleared screen is the one place with an ad the player does not ask for: a banner in the strip under the
 result, taking the bottom 15% of the screen. It loads only when consent allows ad requests and a banner unit is

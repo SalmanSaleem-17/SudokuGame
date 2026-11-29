@@ -1,8 +1,10 @@
 /**
- * All persisted data: settings, sessions, the hint-credit wallet and completions.
- * Reward grants, credit spends and their session updates are single transactions.
+ * All persisted data: settings, sessions, the coin wallet and completions.
+ * Reward grants, coin spends and their session updates are single transactions.
+ * The wallet's `credits` column holds coins; it keeps the name it was created with.
  */
 import type { Difficulty } from '../engine/grader';
+import type { Wallet, WalletEntry } from '../game/coins';
 import { decodeChallengeScore, encodeChallengeScore, type ChallengeScore } from '../game/challenge';
 import { isMistakeReview, isTechniquePackId, type MistakeAttempt, type TechniquePackId } from '../game/learning';
 import { levelStars } from '../game/levels';
@@ -87,6 +89,26 @@ const MIGRATIONS: Migration[] = [
     if (!columns.has('level_number')) await tx.run('ALTER TABLE completions ADD COLUMN level_number INTEGER');
     if (!columns.has('stars')) await tx.run('ALTER TABLE completions ADD COLUMN stars INTEGER');
   },
+  async (tx) => {
+    // Coins replace hint credits. One credit bought one hint, and a hint now costs 10 coins, so
+    // every balance and every recorded reward becomes worth ten times its number. Hints and
+    // extra undos bought ahead of time are kept beside the coins, and every spend is logged.
+    // Safe to run on a database that already has the new columns and table: the balance is
+    // re-counted only together with creating the spend log, so never twice.
+    const columns = new Set((await tx.all<{ name: string }>('PRAGMA table_info(wallet)')).map(({ name }) => name));
+    if (!columns.has('hints')) await tx.run('ALTER TABLE wallet ADD COLUMN hints INTEGER NOT NULL DEFAULT 0 CHECK (hints >= 0)');
+    if (!columns.has('undos')) await tx.run('ALTER TABLE wallet ADD COLUMN undos INTEGER NOT NULL DEFAULT 0 CHECK (undos >= 0)');
+    if (await tx.first("SELECT 1 AS x FROM sqlite_master WHERE type = 'table' AND name = 'coin_spends'")) return;
+    await tx.run(`CREATE TABLE coin_spends (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL,
+      amount INTEGER NOT NULL,
+      created_at INTEGER NOT NULL
+    )`);
+    await tx.run("INSERT INTO coin_spends (kind, amount, created_at) SELECT 'hint', 10, created_at FROM credit_spends");
+    await tx.run('UPDATE wallet SET credits = credits * 10');
+    await tx.run('UPDATE reward_grants SET credits = credits * 10');
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -159,12 +181,13 @@ function toCompletion(row: CompletionRow): Completion {
   };
 }
 
-export type HintCost = 'free' | 'credit';
+/** How a hint is paid for: the game's free one, one bought ahead of time, or coins on the spot. */
+export type HintCost = 'free' | 'stock' | 'coins';
 
-export class InsufficientCreditsError extends Error {
+export class InsufficientCoinsError extends Error {
   constructor() {
-    super('No hint credits available');
-    this.name = 'InsufficientCreditsError';
+    super('Not enough coins');
+    this.name = 'InsufficientCoinsError';
   }
 }
 
@@ -175,7 +198,7 @@ export class OwnChallengeScoreError extends Error {
   }
 }
 
-/** Everything a backup file carries. Hint credits and reward history stay on the device. */
+/** Everything a backup file carries. Coins, bought items and reward history stay on the device. */
 export interface BackupData {
   /** The game's first name. Kept so backup files saved before the rename still restore. */
   app: 'sudoku-studio';
@@ -317,32 +340,83 @@ export class Repository {
 
   /* ------------------------------- wallet ------------------------------- */
 
-  private async balance(tx: Tx): Promise<number> {
-    return (await tx.first<{ credits: number }>('SELECT credits FROM wallet WHERE id = 1'))?.credits ?? 0;
+  private async wallet(tx: Tx): Promise<Wallet> {
+    return (await tx.first<Wallet>('SELECT credits AS coins, hints, undos FROM wallet WHERE id = 1')) ?? { coins: 0, hints: 0, undos: 0 };
   }
 
-  getCredits(): Promise<number> {
+  private async balance(tx: Tx): Promise<number> {
+    return (await this.wallet(tx)).coins;
+  }
+
+  getCoins(): Promise<number> {
     return this.db.direct((tx) => this.balance(tx));
+  }
+
+  getWallet(): Promise<Wallet> {
+    return this.db.direct((tx) => this.wallet(tx));
+  }
+
+  /** Takes coins from the balance and logs what they bought. Fails, changing nothing, when there are too few. */
+  private async debit(tx: Tx, amount: number, kind: string, now: number): Promise<void> {
+    const debit = await tx.run('UPDATE wallet SET credits = credits - ? WHERE id = 1 AND credits >= ?', [amount, amount]);
+    if (debit.changes !== 1) throw new InsufficientCoinsError();
+    await tx.run('INSERT INTO coin_spends (kind, amount, created_at) VALUES (?, ?, ?)', [kind, amount, now]);
+  }
+
+  /** Uses up one hint or undo bought ahead of time. Fails when none is left. */
+  private async takeFromStock(tx: Tx, item: 'hints' | 'undos'): Promise<void> {
+    const taken = await tx.run(`UPDATE wallet SET ${item} = ${item} - 1 WHERE id = 1 AND ${item} >= 1`);
+    if (taken.changes !== 1) throw new InsufficientCoinsError();
+  }
+
+  /** Buys one hint or one extra undo to keep for later. */
+  buyItem(item: 'hint' | 'undo', price: number, now: number): Promise<Wallet> {
+    return this.db.transaction(async (tx) => {
+      await this.debit(tx, price, `buy-${item}`, now);
+      await tx.run(item === 'hint' ? 'UPDATE wallet SET hints = hints + 1 WHERE id = 1' : 'UPDATE wallet SET undos = undos + 1 WHERE id = 1');
+      return this.wallet(tx);
+    });
+  }
+
+  /**
+   * Buys something that is owned for good, such as a board theme. `grantId` records the
+   * ownership, so buying it a second time charges nothing.
+   */
+  buyOnce(grantId: string, price: number, now: number): Promise<{ bought: boolean; wallet: Wallet }> {
+    return this.db.transaction(async (tx) => {
+      const owned = await tx.first('SELECT 1 AS x FROM reward_grants WHERE grant_id = ?', [grantId]);
+      if (!owned) {
+        await this.debit(tx, price, grantId, now);
+        await this.claim(tx, grantId, 0, now);
+      }
+      return { bought: !owned, wallet: await this.wallet(tx) };
+    });
+  }
+
+  /** The latest earnings and spends, newest first. Entries saved in the same instant keep the order they were made in. */
+  async listWalletEntries(limit: number): Promise<WalletEntry[]> {
+    const rows = await this.db.direct((tx) => tx.all<WalletEntry & { seq: number }>(
+      `SELECT 'earn' AS type, grant_id AS ref, credits AS amount, created_at AS at, rowid AS seq FROM reward_grants WHERE credits > 0
+       UNION ALL
+       SELECT 'spend' AS type, kind AS ref, amount, created_at AS at, id AS seq FROM coin_spends
+       ORDER BY at DESC, type DESC, seq DESC LIMIT ?`,
+      [limit],
+    ));
+    return rows.map(({ type, ref, amount, at }) => ({ type, ref, amount, at }));
   }
 
   /**
    * Records a reward grant and raises the balance in one transaction. The grant id is the
    * primary key, so a repeated callback for the same ad attempt changes nothing.
    */
-  grantReward(grantId: string, credits: number, now: number): Promise<{ granted: boolean; balance: number }> {
+  grantReward(grantId: string, coins: number, now: number): Promise<{ granted: boolean; balance: number }> {
     return this.db.transaction(async (tx) => {
-      const insert = await tx.run('INSERT OR IGNORE INTO reward_grants (grant_id, credits, created_at) VALUES (?, ?, ?)', [
-        grantId,
-        credits,
-        now,
-      ]);
-      const granted = insert.changes === 1;
-      if (granted) await tx.run('UPDATE wallet SET credits = credits + ? WHERE id = 1', [credits]);
+      const granted = await this.claim(tx, grantId, coins, now);
       return { granted, balance: await this.balance(tx) };
     });
   }
 
-  /** Recorded grant ids that start with `prefix`, for rewards that are claimed once: unlocked themes, a day's gift. */
+  /** Recorded grant ids that start with `prefix`, for things that are claimed once, such as bought themes. */
   async listGrantIds(prefix: string): Promise<string[]> {
     const rows = await this.db.direct((tx) =>
       tx.all<{ grant_id: string }>('SELECT grant_id FROM reward_grants WHERE substr(grant_id, 1, ?) = ? ORDER BY grant_id', [prefix.length, prefix]));
@@ -350,26 +424,26 @@ export class Repository {
   }
 
   /** Records a grant id once. Returns false when that id was already used. */
-  private async claim(tx: Tx, grantId: string, credits: number, now: number): Promise<boolean> {
-    const insert = await tx.run('INSERT OR IGNORE INTO reward_grants (grant_id, credits, created_at) VALUES (?, ?, ?)', [grantId, credits, now]);
+  private async claim(tx: Tx, grantId: string, coins: number, now: number): Promise<boolean> {
+    const insert = await tx.run('INSERT OR IGNORE INTO reward_grants (grant_id, credits, created_at) VALUES (?, ?, ?)', [grantId, coins, now]);
     if (insert.changes !== 1) return false;
-    if (credits > 0) await tx.run('UPDATE wallet SET credits = credits + ? WHERE id = 1', [credits]);
+    if (coins > 0) await tx.run('UPDATE wallet SET credits = credits + ? WHERE id = 1', [coins]);
     return true;
   }
 
   /** Pays several gameplay rewards together. Ids that were already paid are skipped. */
-  grantRewards<T extends { id: string; credits: number }>(grants: readonly T[], now: number): Promise<{ granted: T[]; balance: number }> {
+  grantRewards<T extends { id: string; coins: number }>(grants: readonly T[], now: number): Promise<{ granted: T[]; balance: number }> {
     return this.db.transaction(async (tx) => {
       const granted: T[] = [];
       for (const grant of grants) {
-        if (await this.claim(tx, grant.id, grant.credits, now)) granted.push(grant);
+        if (await this.claim(tx, grant.id, grant.coins, now)) granted.push(grant);
       }
       return { granted, balance: await this.balance(tx) };
     });
   }
 
   /**
-   * Applies an ad reward that changes a saved game instead of the credit balance (an extra
+   * Applies an ad reward that changes a saved game instead of the coin balance (an extra
    * mistake). The grant id and the session write commit together, so a repeated callback
    * for the same ad cannot apply the reward twice.
    */
@@ -397,9 +471,9 @@ export class Repository {
 
   /**
    * Persists a revealed hint with its payment. `session` already contains the explanation;
-   * the debit (if any) and the session write commit together or not at all.
+   * the payment (if any) and the session write commit together or not at all.
    */
-  spendHint(session: Session, cost: HintCost, now: number): Promise<{ charged: boolean; balance: number }> {
+  spendHint(session: Session, cost: HintCost, price: number, now: number): Promise<{ charged: boolean; balance: number; wallet: Wallet }> {
     return this.db.transaction(async (tx) => {
       if (!session.hint) throw new Error('spendHint requires a session with a revealed hint');
       const stored = await tx.first<{ data: string }>('SELECT data FROM sessions WHERE slot = ? AND session_id = ?', [
@@ -416,18 +490,27 @@ export class Repository {
         }
       }
       let charged = false;
-      if (!alreadyOwned && cost === 'credit') {
-        const debit = await tx.run('UPDATE wallet SET credits = credits - 1 WHERE id = 1 AND credits >= 1');
-        if (debit.changes !== 1) throw new InsufficientCreditsError();
-        await tx.run('INSERT INTO credit_spends (session_id, board_key, created_at) VALUES (?, ?, ?)', [
-          session.id,
-          session.hint.boardKey,
-          now,
-        ]);
+      if (!alreadyOwned && cost !== 'free') {
+        if (cost === 'stock') await this.takeFromStock(tx, 'hints');
+        else await this.debit(tx, price, 'hint', now);
         charged = true;
       }
       if (!alreadyOwned) await this.writeSession(tx, session, now);
-      return { charged, balance: await this.balance(tx) };
+      const wallet = await this.wallet(tx);
+      return { charged, balance: wallet.coins, wallet };
+    });
+  }
+
+  /**
+   * Pays for an extra undo and saves the game as it is after that undo. Both commit
+   * together, so an undo is never charged without being applied.
+   */
+  spendUndo(session: Session, source: 'stock' | 'coins', price: number, now: number): Promise<Wallet> {
+    return this.db.transaction(async (tx) => {
+      if (source === 'stock') await this.takeFromStock(tx, 'undos');
+      else await this.debit(tx, price, 'undo', now);
+      await this.writeSession(tx, session, now);
+      return this.wallet(tx);
     });
   }
 
@@ -518,7 +601,7 @@ export class Repository {
   /* ---------------------------- reset and backup ------------------------ */
 
   /**
-   * Erases games, results and statistics. Settings, hint credits and the record of rewards
+   * Erases games, results and statistics. Settings, the wallet and the record of rewards
    * already paid are kept, so a reset can never be used to earn the same reward again.
    */
   resetProgress(): Promise<void> {

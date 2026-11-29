@@ -5,7 +5,8 @@
 import { DIFFICULTY_NAMES } from '../engine/grader';
 import { SPEED_EXTENSION_MS, SPEED_MINUTES } from '../game/eventSpeed';
 import { WEEKLY_DIFFICULTIES } from '../game/events';
-import { LEVEL_BOARD_SIZES, LEVEL_COUNT, LEVEL_REWARD_INTERVAL, MAX_EXTRA_MISTAKES } from '../game/levels';
+import { DAILY_COINS, LEVEL_CLEAR_COINS, STREAK_COINS, WEEKLY_COINS } from '../game/coins';
+import { LEVEL_BOARD_SIZES, LEVEL_COUNT, MAX_EXTRA_MISTAKES } from '../game/levels';
 import { STREAK_REWARD_INTERVAL } from '../game/rewards';
 import type { IconName } from './controls';
 
@@ -44,8 +45,8 @@ export const MODE_GUIDES = {
     name: 'Daily Puzzle',
     intro: 'One new puzzle every day, and a streak for coming back.',
     points: [
-      { icon: 'calendar', title: 'A puzzle a day', body: 'Today’s puzzle changes at midnight on your phone’s clock. Solve it to mark the day on your calendar and earn 1 hint credit.' },
-      { icon: 'flame', title: 'Build a streak', body: `Solve the puzzle on days in a row to grow your streak. Every ${STREAK_REWARD_INTERVAL}th day in a row earns 3 more hint credits.` },
+      { icon: 'calendar', title: 'A puzzle a day', body: 'Today’s puzzle changes at midnight on your phone’s clock. Solve it to mark the day on your calendar and earn ' + DAILY_COINS + ' coins.' },
+      { icon: 'flame', title: 'Build a streak', body: `Solve the puzzle on days in a row to grow your streak. Every ${STREAK_REWARD_INTERVAL}th day in a row earns ${STREAK_COINS} more coins.` },
       { icon: 'bandage', title: 'Missed yesterday?', body: 'If yesterday is the only day you missed, one optional ad repairs it and keeps the streak going.' },
       { icon: 'arrow-undo', title: 'Earlier days', body: 'Tap an earlier date on the calendar to play its puzzle. It fills the calendar but does not count toward the streak.' },
     ],
@@ -56,7 +57,7 @@ export const MODE_GUIDES = {
     points: [
       { icon: 'layers', title: 'Three stages', body: `Every week has ${weeklyStages.length} puzzles: ${weeklyStages.slice(0, -1).join(', ')} and ${weeklyStages[weeklyStages.length - 1]}.` },
       { icon: 'lock-open', title: 'One at a time', body: 'Finish a stage to unlock the next one.' },
-      { icon: 'ribbon', title: 'Earn the badge', body: 'Complete all three stages before the week ends to earn that week’s badge.' },
+      { icon: 'ribbon', title: 'Earn the badge', body: `Complete all three stages before the week ends to earn that week’s badge and ${WEEKLY_COINS} coins.` },
       { icon: 'calendar', title: 'A new week', body: 'The week runs from Monday to Sunday. A new challenge is ready every Monday.' },
     ],
   },
@@ -70,7 +71,7 @@ export const MODE_GUIDES = {
       },
       { icon: 'timer', title: 'Beat the limits', body: 'Every level has a time limit and a mistake limit. Run out of either and the attempt ends.' },
       { icon: 'star', title: 'Earn stars', body: 'Finishing in time earns 1 star. Faster times earn 2 or 3. The times to beat are shown under the level grid.' },
-      { icon: 'lock-open', title: 'Unlock the next level', body: `Clearing a level opens the next one. Clearing every ${LEVEL_REWARD_INTERVAL}th level for the first time earns hint credits.` },
+      { icon: 'lock-open', title: 'Unlock the next level', body: `Clearing a level opens the next one. The first clear of each level earns ${LEVEL_CLEAR_COINS} coins.` },
       { icon: 'play-circle', title: 'Out of mistakes or time?', body: `An optional ad adds one more mistake or extra time, each up to ${MAX_EXTRA_MISTAKES} times per level.` },
     ],
   },

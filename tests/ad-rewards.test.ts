@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { puzzlesOf } from '../src/data/pool';
+import { FREE_UNDOS, HINT_COST, STARTING_COINS, THEME_PRICES, UNDO_COST, isPremiumTheme, themePrice } from '../src/game/coins';
 import {
   LEVEL_EXTRA_TIME_SEC, MAX_EXTRA_TIME, applyBoardContinue, applyMiniContinue, boardContinueOffer, formatExtraTime, miniContinueOffer,
 } from '../src/game/continue';
@@ -11,8 +12,7 @@ import {
 } from '../src/game/eventSpeed';
 import { LEVEL_TIMES, MAX_EXTRA_MISTAKES, levelPuzzle, levelRules, miniLevelIndex } from '../src/game/levels';
 import { createMiniClassic, createMiniLevel, miniClassicStatus, miniClassicTimeLimit, miniMistakeLimit, readMiniClassic } from '../src/game/miniClassic';
-import { DAILY_GIFT_CREDITS } from '../src/game/rewards';
-import { createLevelSession, createSession, getMistakeLimit, getSessionFailure, getTimeLimitMs, isValidSession, type Session } from '../src/game/session';
+import { createLevelSession, createSession, enterDigit, getMistakeLimit, getSessionFailure, getTimeLimitMs, isValidSession, type Session } from '../src/game/session';
 import { BOARD_THEMES, FREE_BOARD_THEMES, isThemeAvailable } from '../src/game/settings';
 import { Repository } from '../src/storage/repository';
 import { createMemoryDb, nodeDriver } from './helpers';
@@ -202,7 +202,7 @@ describe('ad rewards in the app', () => {
     expect(getSessionFailure(app.appStore.getState().sessions.level!)).toBe('time');
 
     for (let used = 1; used <= MAX_EXTRA_TIME; used++) {
-      expect(await app.watchAdToContinue(level.id)).toMatchObject({ kind: 'earned', credits: 0 });
+      expect(await app.watchAdToContinue(level.id)).toMatchObject({ kind: 'earned', coins: 0 });
       const current = app.appStore.getState().sessions.level!;
       expect(current.level?.extraTimeSec).toBe(used * LEVEL_EXTRA_TIME_SEC.hard);
       expect(getSessionFailure(current)).toBeNull();
@@ -212,7 +212,8 @@ describe('ad rewards in the app', () => {
     // Nothing is left to add, so a further ad changes nothing.
     expect(await app.watchAdToContinue(level.id)).toEqual({ kind: 'failed', reason: 'grant-error' });
     expect(app.appStore.getState().sessions.level?.level?.extraTimeSec).toBe(MAX_EXTRA_TIME * LEVEL_EXTRA_TIME_SEC.hard);
-    expect(app.appStore.getState().credits).toBe(0);
+    // Continuing a level pays no coins: only the starting coins are there.
+    expect(app.appStore.getState().coins).toBe(STARTING_COINS);
     db.close();
   });
 
@@ -238,67 +239,134 @@ describe('ad rewards in the app', () => {
     db.close();
   });
 
-  it('pays the daily gift once per day', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 10, 23, 9));
+  it('doubles the coins of a finished game once', async () => {
     const { app, db } = await setup();
-    const before = app.appStore.getState().credits;
-    expect(app.isDailyGiftReady(app.appStore.getState().giftDay)).toBe(true);
+    const before = app.appStore.getState().coins;
+    app.appStore.setState({ lastRewards: { sessionId: 'won', xp: 70, grants: [{ id: 'a', coins: 2, label: 'A' }, { id: 'b', coins: 3, label: 'B' }] } });
+    expect(app.doubleableCoins('won')).toBe(5);
+    expect(app.doubleableCoins('other')).toBe(0);
 
-    expect(await app.watchAdForDailyGift()).toMatchObject({ kind: 'earned', credits: DAILY_GIFT_CREDITS, balance: before + DAILY_GIFT_CREDITS });
-    expect(app.appStore.getState()).toMatchObject({ credits: before + DAILY_GIFT_CREDITS, giftDay: '2026-11-23' });
-    expect(app.isDailyGiftReady(app.appStore.getState().giftDay)).toBe(false);
-    expect(await app.watchAdForDailyGift()).toEqual({ kind: 'failed', reason: 'grant-error' });
-    expect(app.appStore.getState().credits).toBe(before + DAILY_GIFT_CREDITS);
-
-    vi.setSystemTime(new Date(2026, 10, 24, 9));
-    expect(app.isDailyGiftReady(app.appStore.getState().giftDay)).toBe(true);
-    expect(await app.watchAdForDailyGift()).toMatchObject({ kind: 'earned' });
-    expect(app.appStore.getState()).toMatchObject({ credits: before + 2 * DAILY_GIFT_CREDITS, giftDay: '2026-11-24' });
-    db.close();
-  });
-
-  it('remembers a claimed gift after the app restarts', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 10, 23, 9));
-    const { app, db } = await setup(async (repo) => { await repo.grantReward('gift:2026-11-23', DAILY_GIFT_CREDITS, 1); });
-    expect(app.appStore.getState()).toMatchObject({ giftDay: '2026-11-23', credits: DAILY_GIFT_CREDITS });
-    db.close();
-  });
-
-  it('doubles the hint credits of a finished game once', async () => {
-    const { app, db } = await setup();
-    const before = app.appStore.getState().credits;
-    app.appStore.setState({ lastRewards: { sessionId: 'won', xp: 70, grants: [{ id: 'a', credits: 2, label: 'A' }, { id: 'b', credits: 3, label: 'B' }] } });
-    expect(app.doubleableCredits('won')).toBe(5);
-    expect(app.doubleableCredits('other')).toBe(0);
-
-    expect(await app.watchAdToDoubleRewards('won')).toEqual({ kind: 'earned', credits: 5, balance: before + 5 });
-    expect(app.appStore.getState()).toMatchObject({ credits: before + 5, lastRewards: { sessionId: 'won', doubled: true } });
-    expect(app.doubleableCredits('won')).toBe(0);
+    expect(await app.watchAdToDoubleRewards('won')).toEqual({ kind: 'earned', coins: 5, balance: before + 5 });
+    expect(app.appStore.getState()).toMatchObject({ coins: before + 5, lastRewards: { sessionId: 'won', doubled: true } });
+    expect(app.doubleableCoins('won')).toBe(0);
     expect(await app.watchAdToDoubleRewards('won')).toEqual({ kind: 'failed', reason: 'unsupported' });
-    expect(app.appStore.getState().credits).toBe(before + 5);
+    expect(app.appStore.getState().coins).toBe(before + 5);
     db.close();
   });
 
-  it('unlocks a board theme for good and never selects a locked one', async () => {
-    const { app, db, reopen } = await setup();
+  it('buys a board theme with coins, keeps it for good and never selects a locked one', async () => {
+    const { app, db, reopen } = await setup(async (repo) => { await repo.grantReward('saved', THEME_PRICES.ocean, 1); });
+    const before = app.appStore.getState().coins;
+    expect(before).toBe(THEME_PRICES.ocean + STARTING_COINS);
     app.updateSettings({ boardTheme: 'ocean' });
     expect(app.appStore.getState().settings.boardTheme).toBe('light');
     app.updateSettings({ boardTheme: 'contrast' });
     expect(app.appStore.getState().settings.boardTheme).toBe('contrast');
 
-    expect(await app.watchAdToUnlockTheme('ocean')).toMatchObject({ kind: 'earned', credits: 0 });
-    expect(app.appStore.getState()).toMatchObject({ unlockedThemes: ['ocean'], settings: { boardTheme: 'ocean' } });
+    expect(await app.buyTheme('ocean')).toBe('bought');
+    expect(app.appStore.getState()).toMatchObject({ coins: before - THEME_PRICES.ocean, unlockedThemes: ['ocean'], settings: { boardTheme: 'ocean' } });
     app.updateSettings({ boardTheme: 'charcoal' });
     app.updateSettings({ boardTheme: 'ocean' });
     expect(app.appStore.getState().settings.boardTheme).toBe('ocean');
     expect(await (await reopen()).listGrantIds('theme:')).toEqual(['theme:ocean']);
-    expect(await app.watchAdToUnlockTheme('light')).toEqual({ kind: 'failed', reason: 'unsupported' });
 
-    // Unlocks are kept when progress is reset.
+    // Buying it again, or "buying" a free theme, charges nothing.
+    expect(await app.buyTheme('ocean')).toBe('owned');
+    expect(await app.buyTheme('light')).toBe('owned');
+    // Too few coins are left for another theme, so nothing changes.
+    expect(await app.buyTheme('aurora')).toBe('insufficient');
+    expect(app.appStore.getState()).toMatchObject({ coins: before - THEME_PRICES.ocean, unlockedThemes: ['ocean'], settings: { boardTheme: 'ocean' } });
+    expect(await app.listWalletEntries(5)).toContainEqual(expect.objectContaining({ type: 'spend', ref: 'theme:ocean', amount: THEME_PRICES.ocean }));
+
+    // Bought themes and coins are kept when progress is reset.
     await app.resetProgress();
-    expect(app.appStore.getState().unlockedThemes).toEqual(['ocean']);
+    expect(app.appStore.getState()).toMatchObject({ coins: before - THEME_PRICES.ocean, unlockedThemes: ['ocean'] });
+    db.close();
+  });
+
+  it('prices every paid theme and leaves the three free ones free', () => {
+    for (const theme of BOARD_THEMES) {
+      expect(themePrice(theme) === 0).toBe(FREE_BOARD_THEMES.includes(theme));
+    }
+    expect(Math.min(...Object.values(THEME_PRICES))).toBe(180);
+    expect(Math.max(...Object.values(THEME_PRICES))).toBe(1500);
+    expect(isPremiumTheme('rose')).toBe(true);
+    expect(isPremiumTheme('lavender')).toBe(false);
+  });
+
+  it('starts every player with coins once, and buys hints and extra undos to keep', async () => {
+    const { app, db } = await setup();
+    expect(app.appStore.getState()).toMatchObject({ coins: STARTING_COINS, hintStock: 0, undoStock: 0 });
+    expect(await app.buyItem('hint')).toBe('bought');
+    expect(await app.buyItem('undo')).toBe('bought');
+    const left = STARTING_COINS - HINT_COST - UNDO_COST;
+    expect(app.appStore.getState()).toMatchObject({ coins: left, hintStock: 1, undoStock: 1 });
+    expect(await app.listWalletEntries(10)).toEqual([
+      expect.objectContaining({ type: 'spend', ref: 'buy-undo', amount: UNDO_COST }),
+      expect.objectContaining({ type: 'spend', ref: 'buy-hint', amount: HINT_COST }),
+      expect.objectContaining({ type: 'earn', ref: 'welcome', amount: STARTING_COINS }),
+    ]);
+
+    // A reset keeps the wallet and does not pay the starting coins again.
+    await app.resetProgress();
+    expect(app.appStore.getState()).toMatchObject({ coins: left, hintStock: 1, undoStock: 1 });
+
+    // With too few coins nothing is bought.
+    for (let bought = 0; bought < Math.floor(left / HINT_COST); bought++) expect(await app.buyItem('hint')).toBe('bought');
+    const rest = left % HINT_COST;
+    expect(await app.buyItem('hint')).toBe('insufficient');
+    expect(app.appStore.getState()).toMatchObject({ coins: rest, hintStock: 1 + Math.floor(left / HINT_COST) });
+    db.close();
+  });
+
+  it('gives a Play Now game three free undos, then uses a bought undo, then coins', async () => {
+    const { app, db, reopen } = await setup();
+    expect(await app.buyItem('undo')).toBe('bought');
+    const start = app.appStore.getState().coins;
+    const game = app.startClassic('hard');
+    const fill = (slot: 'classic' | 'daily', count: number) => {
+      for (let placed = 0; placed < count; placed++) {
+        app.mutateSession(slot, (session) => {
+          const cell = session.values.indexOf(0);
+          return enterDigit(session, cell, session.solution[cell], { smartNotes: false });
+        });
+      }
+    };
+    fill('classic', 6);
+
+    for (let used = 1; used <= FREE_UNDOS; used++) {
+      expect(await app.undoSession('classic')).toBe('undone');
+      expect(app.appStore.getState()).toMatchObject({ coins: start, undoStock: 1, sessions: { classic: { undosUsed: used } } });
+    }
+    // The fourth undo uses the one bought ahead of time.
+    expect(await app.undoSession('classic')).toBe('undone');
+    expect(app.appStore.getState()).toMatchObject({ coins: start, undoStock: 0, sessions: { classic: { undosUsed: FREE_UNDOS + 1 } } });
+    // The fifth is paid for in coins, and saved together with its payment.
+    expect(await app.undoSession('classic')).toBe('undone');
+    expect(app.appStore.getState()).toMatchObject({ coins: start - UNDO_COST, sessions: { classic: { undosUsed: FREE_UNDOS + 2 } } });
+    const saved = (await (await reopen()).loadSessions()).classic!;
+    expect(saved).toMatchObject({ id: game.id, undosUsed: FREE_UNDOS + 2 });
+    expect(saved.undo).toHaveLength(1);
+    expect(isValidSession(saved)).toBe(true);
+
+    // Other modes keep unlimited undo.
+    app.startDaily('2026-11-23');
+    fill('daily', 5);
+    for (let used = 0; used < 5; used++) expect(await app.undoSession('daily')).toBe('undone');
+    expect(await app.undoSession('daily')).toBe('nothing');
+    expect(app.appStore.getState().coins).toBe(start - UNDO_COST);
+    expect(app.appStore.getState().sessions.daily?.undosUsed).toBeUndefined();
+
+    // Without coins or a bought undo, a further undo in Play Now is refused and the board is left alone.
+    while (app.appStore.getState().coins >= UNDO_COST) await app.buyItem(app.appStore.getState().coins >= HINT_COST ? 'hint' : 'undo');
+    while (app.appStore.getState().undoStock > 0) {
+      fill('classic', 1);
+      expect(await app.undoSession('classic')).toBe('undone');
+    }
+    const board = app.appStore.getState().sessions.classic!;
+    expect(board.undo.length).toBeGreaterThan(0);
+    expect(await app.undoSession('classic')).toBe('insufficient');
+    expect(app.appStore.getState().sessions.classic).toBe(board);
     db.close();
   });
 
@@ -322,7 +390,7 @@ describe('ad rewards in the app', () => {
 
     const granted: SpeedProgress[] = [];
     const extend = () => app.watchAdForModeProgress(SPEED_PROGRESS_KEY, () => extendSpeedRound(progress), (next) => { granted.push(next); progress = next; });
-    expect(await extend()).toMatchObject({ kind: 'earned', credits: 0 });
+    expect(await extend()).toMatchObject({ kind: 'earned', coins: 0 });
     expect(granted).toHaveLength(1);
     expect(readSpeedProgress(await (await reopen()).loadModeProgress(SPEED_PROGRESS_KEY)).round).toMatchObject({ extended: true, pausedMs: SPEED_EXTENSION_MS });
     // The round has used its extension, so a second ad is refused and nothing is saved.
