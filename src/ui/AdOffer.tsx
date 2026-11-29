@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { type StyleProp, StyleSheet, Text, type ViewStyle } from 'react-native';
+import { type StyleProp, StyleSheet, type ViewStyle } from 'react-native';
 
 import type { RewardOutcome } from '../ads/rewardController';
 import type { ContinueOffer } from '../game/continue';
@@ -9,6 +9,7 @@ import { useStore } from '../state/store';
 import { adOutcomeMessage } from './adPrompt';
 import { Button } from './controls';
 import { colors, type } from './theme';
+import { Text } from './Text';
 
 interface AdOfferProps {
   /** Says what the ad gives, for example "Watch ad: +30 seconds". */

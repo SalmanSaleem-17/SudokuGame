@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { DIFFICULTIES, DIFFICULTY_NAMES } from '../engine/grader';
 import {
@@ -11,6 +11,7 @@ import { loadModeProgress } from '../state/app';
 import { Button, Card, Screen } from '../ui/controls';
 import { SpeedOptionsPicker } from '../ui/SpeedOptionsPicker';
 import { colors, gradients, radius, spacing, type } from '../ui/theme';
+import { Text } from '../ui/Text';
 
 export default function SpeedStatisticsScreen() {
   const params = useLocalSearchParams<{ difficulty?: string; minutes?: string }>();

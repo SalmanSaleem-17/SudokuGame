@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { CREDITS_PER_REWARD, RewardOutcome } from '../ads/rewardController';
 import { techniqueDisplayName } from '../game/drills';
@@ -10,6 +10,7 @@ import { appStore, clearRewardOutcome, mutateSession, revealHint, watchRewardedA
 import { useStore } from '../state/store';
 import { Button } from './controls';
 import { TOUCH, colors, gradients, radius, spacing, type } from './theme';
+import { Text } from './Text';
 
 interface HintPanelProps {
   session: Session;

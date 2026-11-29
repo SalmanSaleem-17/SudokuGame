@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { ENABLED_DIFFICULTIES } from '../data/pool';
 import { DIFFICULTY_NAMES, Difficulty } from '../engine/grader';
@@ -10,14 +10,16 @@ import { PLAY_BOARD_SIZES, miniModeForDifficulty, type MiniMode } from '../game/
 import { DEFAULT_SESSION_RULES, getSessionFailure, type SessionRules } from '../game/session';
 import { appStore, prepareChallenge, startClassic, startMiniClassic } from '../state/app';
 import { useStore } from '../state/store';
-import { Button, Screen, type IconName } from '../ui/controls';
-import { colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
+import { PuzzleBlock, Rays, Tile } from '../ui/art';
+import { Button, Chip, HelpButton, Screen, type IconName } from '../ui/controls';
+import { Text } from '../ui/Text';
+import { colors, gradients, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
 
 const DIFFICULTIES: Record<Difficulty, { detail: string; tint: string; icon: IconName }> = {
-  easy: { detail: 'Find the only spot for a number.', tint: colors.good, icon: 'leaf' },
-  medium: { detail: 'Find the only number that fits or the only spot left.', tint: colors.textDim, icon: 'star' },
-  hard: { detail: 'Narrow the options and find pairs.', tint: colors.blue, icon: 'diamond' },
-  expert: { detail: 'Use triples and X-Wings.', tint: colors.text, icon: 'ribbon' },
+  easy: { detail: 'Find the only spot for a number.', tint: '#4FA046', icon: 'leaf' },
+  medium: { detail: 'Find the only number that fits or the only spot left.', tint: '#F9B62E', icon: 'star' },
+  hard: { detail: 'Narrow the options and find pairs.', tint: colors.purple, icon: 'diamond' },
+  expert: { detail: 'Use triples and X-Wings.', tint: colors.orange, icon: 'ribbon' },
 };
 
 const TIMERS = [0, 5, 10, 15] as const;
@@ -40,8 +42,9 @@ export default function NewGameScreen() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startInProgress = useRef(false);
-  const { width, fontScale } = useWindowDimensions();
-  const twoColumns = width < 360 || fontScale > 1.2;
+  const { width } = useWindowDimensions();
+  // Four choices fit side by side on every phone except the very narrowest.
+  const twoColumns = width < 330;
   const miniMode = challengeSetup ? null : miniModeForDifficulty(difficulty);
   const pendingMini = miniMode && currentMini && miniClassicStatus(currentMini) === 'solved' ? currentMini : null;
 
@@ -99,10 +102,26 @@ export default function NewGameScreen() {
   };
 
   return (
-    <Screen title={challengeSetup ? 'Challenge Setup' : 'Game Setup'}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+    <Screen
+      right={<HelpButton />}
+      titleContent={(
+        <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Tile digit={3} size={30} rotate={-14} style={styles.artTileLeft} />
+          <PuzzleBlock size={112} />
+          <Tile digit={4} size={30} rotate={12} style={styles.artTileRight} />
+        </View>
+      )}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.titleRow}>
+          <Rays size={22} />
+          <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {challengeSetup ? 'Challenge Setup' : 'Game Setup'}
+          </Text>
+          <Rays size={22} flip />
+        </View>
+
         <View style={styles.group}>
-          <GroupHeading icon="stats-chart-outline" label="Difficulty" />
+          <Text accessibilityRole="header" style={styles.groupLabel}>Difficulty</Text>
           <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Difficulty">
             {ENABLED_DIFFICULTIES.map((level) => {
               const mini = challengeSetup ? null : miniModeForDifficulty(level);
@@ -125,17 +144,16 @@ export default function NewGameScreen() {
           <Text style={styles.explanation}>{miniMode ? MINI_DETAILS[miniMode] : DIFFICULTIES[difficulty].detail}</Text>
         </View>
 
-        <View style={[styles.group, styles.ruleGroup]}>
-          <GroupHeading icon="timer-outline" label="Time limit" />
+        <View style={styles.group}>
+          <Text accessibilityRole="header" style={styles.groupLabel}>Time limit</Text>
           <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Time limit">
             {TIMERS.map((minutes) => (
-              <Option
+              <Chip
                 key={minutes}
                 label={minutes ? `${minutes} min` : 'No limit'}
-                hint={minutes ? `Finish within ${minutes} minutes.` : 'Elapsed timer follows your Settings preference.'}
-                twoColumns={twoColumns}
                 selected={rules.timerMinutes === minutes}
                 onPress={() => setRules((previous) => ({ ...previous, timerMinutes: minutes }))}
+                style={twoColumns ? styles.chipWide : styles.chip}
               />
             ))}
           </View>
@@ -144,17 +162,16 @@ export default function NewGameScreen() {
           </Text>
         </View>
 
-        <View style={[styles.group, styles.ruleGroup]}>
-          <GroupHeading icon="warning-outline" label="Mistakes" />
+        <View style={styles.group}>
+          <Text accessibilityRole="header" style={styles.groupLabel}>Mistakes</Text>
           <View style={styles.options} accessibilityRole="radiogroup" accessibilityLabel="Mistakes">
-            {MISTAKE_OPTIONS.map(({ value, label, hint }) => (
-              <Option
+            {MISTAKE_OPTIONS.map(({ value, label }) => (
+              <Chip
                 key={value}
                 label={label}
-                hint={hint}
-                twoColumns={twoColumns}
                 selected={rules.mistakes === value}
                 onPress={() => setRules((previous) => ({ ...previous, mistakes: value }))}
+                style={twoColumns ? styles.chipWide : value === 'unlimited' ? styles.chipLong : styles.chip}
               />
             ))}
           </View>
@@ -169,7 +186,7 @@ export default function NewGameScreen() {
           label={challengeSetup ? 'Create challenge' : pendingMini ? 'Save finished puzzle' : starting ? 'Starting…' : 'Start Game'}
           icon={challengeSetup ? 'link-outline' : 'play'}
           variant="primary"
-          style={styles.start}
+          large
           onPress={confirmStart}
           disabled={starting}
         />
@@ -178,21 +195,12 @@ export default function NewGameScreen() {
   );
 }
 
-function GroupHeading({ icon, label }: { icon: IconName; label: string }) {
-  return (
-    <View style={styles.groupHeading}>
-      <Ionicons name={icon} size={20} color={colors.accent} />
-      <Text accessibilityRole="header" style={styles.groupLabel}>{label}</Text>
-    </View>
-  );
-}
-
 function Option({ label, detail, hint, icon, tint, selected, twoColumns, onPress }: {
   label: string;
   detail?: string;
   hint?: string;
-  icon?: IconName;
-  tint?: string;
+  icon: IconName;
+  tint: string;
   selected: boolean;
   twoColumns: boolean;
   onPress: () => void;
@@ -204,56 +212,60 @@ function Option({ label, detail, hint, icon, tint, selected, twoColumns, onPress
       accessibilityHint={hint}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.option,
-        icon && styles.optionWithIcon,
-        twoColumns && styles.optionWide,
-        selected && styles.optionSelected,
-        pressed && styles.pressed,
-      ]}>
-      {selected && <Ionicons name="checkmark-circle" size={13} color={colors.accent} style={styles.check} />}
-      {icon && <Ionicons name={icon} size={24} color={selected ? colors.accent : tint ?? colors.textDim} />}
-      <Text style={[styles.optionLabel, selected && styles.optionLabelSelected]}>{label}</Text>
-      {detail && <Text style={styles.optionDetail}>{detail}</Text>}
+      style={({ pressed }) => [styles.option, twoColumns && styles.optionWide, selected && styles.optionSelected, pressed && styles.pressed]}>
+      <Ionicons name={icon} size={34} color={tint} />
+      <Text style={styles.optionLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{label}</Text>
+      {detail && <Text style={styles.optionDetail} numberOfLines={1}>{detail}</Text>}
+      {selected && (
+        <View style={styles.check}>
+          <Ionicons name="checkmark" size={14} color={colors.onAccent} />
+        </View>
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: spacing.lg, gap: spacing.lg },
+  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
+  art: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  artTileLeft: { marginRight: -6, marginTop: 6 },
+  artTileRight: { marginLeft: -2, marginTop: 30 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.xs },
+  title: { flexShrink: 1, fontSize: 34, lineHeight: 38, fontWeight: '700', color: colors.text, textAlign: 'center' },
   group: { gap: spacing.sm },
-  ruleGroup: { paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
-  groupHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  groupLabel: { ...type.heading, fontSize: 18, flexShrink: 1 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  groupLabel: { ...type.heading, fontSize: 21 },
+  options: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm, rowGap: spacing.lg },
   option: {
     flexGrow: 1,
     flexBasis: '22%',
-    minHeight: TOUCH + 4,
+    minHeight: 104,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
     paddingHorizontal: spacing.xs,
-    gap: spacing.xs,
+    gap: 2,
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    backgroundImage: gradients.panel,
+    borderWidth: 1.5,
     borderColor: colors.line,
     borderRadius: radius.md,
+    boxShadow: shadows.card,
   },
-  optionWithIcon: { minHeight: TOUCH + 21, backgroundImage: gradients.panel },
   optionWide: { flexBasis: '45%' },
-  optionSelected: { backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderColor: colors.accent },
-  optionLabel: { color: colors.text, fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  optionLabelSelected: { color: colors.accent },
-  optionDetail: { ...type.dim, fontSize: 12, lineHeight: 15, textAlign: 'center' },
-  check: { position: 'absolute', top: 4, end: 4 },
-  explanation: { ...type.dim, fontSize: 13, lineHeight: 18 },
-  pressed: { opacity: 0.74 },
-  footer: {
-    width: '100%', maxWidth: 520, alignSelf: 'center', borderTopColor: colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm,
+  optionSelected: { backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderColor: colors.accent, borderWidth: 2.5 },
+  optionLabel: { color: colors.text, fontSize: 17, lineHeight: 22, fontWeight: '700', textAlign: 'center' },
+  optionDetail: { ...type.dim, fontSize: 14, lineHeight: 18, textAlign: 'center' },
+  check: {
+    position: 'absolute', bottom: -12, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: colors.accent, borderWidth: 2, borderColor: '#FFFFFF',
   },
-  start: { minHeight: 54 },
+  chip: { flexBasis: '18%', flexGrow: 1, minHeight: TOUCH },
+  chipLong: { flexBasis: '27%', flexGrow: 1.5, minHeight: TOUCH },
+  chipWide: { flexBasis: '45%', flexGrow: 1, minHeight: TOUCH },
+  explanation: { ...type.dim, fontSize: 13, lineHeight: 18, marginTop: spacing.xs },
+  pressed: { opacity: 0.74 },
+  footer: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md },
   error: { ...type.dim, color: colors.warn, marginBottom: spacing.sm },
 });

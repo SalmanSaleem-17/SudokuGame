@@ -1,12 +1,13 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { isVariantMode, variantGuide, type VariantMode } from '../game/variantGuides';
 import { AlternateBoard } from '../ui/AlternateBoard';
-import { useBoardPalette } from '../ui/boardTheme';
-import { Button, Card, Screen } from '../ui/controls';
-import { colors, gradients, radius, spacing, type } from '../ui/theme';
+import { BOARD_PALETTES } from '../ui/boardTheme';
+import { Button, Screen } from '../ui/controls';
+import { Text } from '../ui/Text';
+import { colors, spacing, type } from '../ui/theme';
 
 const LESSONS = [
   { title: 'Fill the empty cells', body: 'The bold digits are clues. Fill the spaces so every row, column, and box uses each digit once.', mark: [1, 6, 9, 14], caption: 'Mini Sudoku uses 1–4. Classic uses 1–9.' },
@@ -23,8 +24,7 @@ type Lesson = (typeof LESSONS)[number];
 const NO_ERRORS: ReadonlySet<number> = new Set();
 const ignoreSelect = () => undefined;
 
-/** The tour takes three quarters of the screen's height, centred. */
-const TOUR_HEIGHT = 0.75;
+/** The tour never grows wider than this, so tablets keep the phone layout. */
 const TOUR_MAX_WIDTH = 500;
 
 export default function HowToPlayScreen() {
@@ -47,41 +47,34 @@ interface TourProps {
 }
 
 /**
- * The card-by-card tour frame. It sits in the middle of the screen at a fixed share of
- * its height, so every card is the same size. The card's content scrolls inside it when
- * it does not fit, and the Previous and Next buttons stay in place below it.
+ * The card-by-card tour frame. A row of segments shows how far along the player is. Each
+ * card's content scrolls when it does not fit, and the Previous and Next buttons stay in
+ * place at the bottom of the screen.
  */
 function Tour({ screenTitle, step, titles, body, caption, illustration, extra, onStep, onClose }: TourProps) {
-  const { height } = useWindowDimensions();
   const last = step === titles.length - 1;
 
   return (
-    <Screen title={screenTitle} onBack={onClose}>
-      <View style={styles.stage}>
-        <View style={[styles.tour, { height: Math.round(height * TOUR_HEIGHT) }]}>
-          <View style={styles.progress} accessibilityLabel={`Card ${step + 1} of ${titles.length}`} accessible>
-            <Text style={styles.step}>Card {step + 1} of {titles.length}</Text>
-            <View style={styles.segments} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              {titles.map((title, index) => <View key={title} style={[styles.segment, index <= step && styles.segmentFilled]} />)}
-            </View>
-          </View>
+    <Screen title={screenTitle} subtitle={`Card ${step + 1} of ${titles.length}`} onBack={onClose}>
+      <View style={styles.tour}>
+        <View style={styles.segments} accessible accessibilityLabel={`Card ${step + 1} of ${titles.length}`}>
+          {titles.map((title, index) => <View key={title} style={[styles.segment, index <= step && styles.segmentFilled]} />)}
+        </View>
 
-          <Card style={styles.card}>
-            {/* A fresh scroll view per card starts each one at the top. */}
-            <ScrollView key={step} contentContainerStyle={styles.cardContent}>
-              <Text accessibilityRole="header" style={styles.title}>{titles[step]}</Text>
-              <Text style={type.body}>{body}</Text>
-              {illustration}
-              <Text style={styles.caption}>{caption}</Text>
-              {last && extra}
-            </ScrollView>
-          </Card>
-
-          <View style={styles.actions}>
-            <Button label="Previous" icon="chevron-back" onPress={() => onStep(step - 1)} disabled={step === 0} style={styles.action} />
-            <Button label={last ? 'Done' : 'Next'} variant="primary" trailingIcon={last ? 'checkmark' : 'chevron-forward'}
-              onPress={last ? onClose : () => onStep(step + 1)} style={styles.action} />
+        {/* A fresh scroll view per card starts each one at the top. */}
+        <ScrollView key={step} style={styles.scroll} contentContainerStyle={styles.cardContent} showsVerticalScrollIndicator={false}>
+          <Text accessibilityRole="header" style={styles.title}>{titles[step]}</Text>
+          <Text style={styles.body}>{body}</Text>
+          {illustration}
+          <View style={styles.captionBox}>
+            <Text style={styles.caption}>{caption}</Text>
           </View>
+          {last && extra}
+        </ScrollView>
+
+        <View style={styles.actions}>
+          <Button label="Previous" variant="primary" onPress={() => onStep(step - 1)} disabled={step === 0} style={styles.action} />
+          <Button label={last ? 'Done' : 'Next'} variant="primary" onPress={last ? onClose : () => onStep(step + 1)} style={styles.action} />
         </View>
       </View>
     </Screen>
@@ -96,8 +89,8 @@ function VariantHowToPlay({ mode }: { mode: VariantMode }) {
   const [step, setStep] = useState(0);
   const card = guide.cards[step];
   const close = () => router.canGoBack() ? router.back() : router.replace('/');
-  // The board fits the card's width, and never takes more than half the tour's height.
-  const edge = Math.floor(Math.min(Math.min(width, TOUR_MAX_WIDTH) - spacing.lg * 4, height * TOUR_HEIGHT * 0.5));
+  // The board fits the screen's width, and never takes more than 45% of its height.
+  const edge = Math.floor(Math.min(Math.min(width, TOUR_MAX_WIDTH) - spacing.lg * 2, height * 0.45));
   const notes = useMemo(() => new Array<number>(guide.puzzle.givens.length).fill(0), [guide]);
 
   return (
@@ -125,7 +118,7 @@ function VariantHowToPlay({ mode }: { mode: VariantMode }) {
         </View>
       }
       extra={
-        <Button label={`Play ${guide.name}`} variant="ghost" icon="play"
+        <Button label={`Play ${guide.name}`} icon="play"
           onPress={() => router.replace({ pathname: '/alternate', params: { mode, source: 'picker' } })} />
       }
     />
@@ -148,13 +141,14 @@ function ClassicHowToPlay() {
       onStep={setStep}
       onClose={close}
       illustration={<ExampleBoard lesson={lesson} />}
-      extra={<Button label="Try a 4×4 puzzle" variant="ghost" icon="play" onPress={() => router.replace({ pathname: '/alternate', params: { mode: 'mini-4' } })} />}
+      extra={<Button label="Try a 4×4 puzzle" icon="play" onPress={() => router.replace({ pathname: '/alternate', params: { mode: 'mini-4' } })} />}
     />
   );
 }
 
 function ExampleBoard({ lesson }: { lesson: Lesson }) {
-  const palette = useBoardPalette();
+  // The lessons always use the game's own cream board, whatever theme the player's boards use.
+  const palette = BOARD_PALETTES.light;
   const marks: readonly number[] = lesson.mark;
   const target = 'target' in lesson ? lesson.target : -1;
   return (
@@ -167,7 +161,7 @@ function ExampleBoard({ lesson }: { lesson: Lesson }) {
             const selected = index === target;
             const value = selected && 'answer' in lesson ? lesson.answer
               : 'clue' in lesson && index === lesson.clue[0] ? lesson.clue[1] : EXAMPLE[index];
-            const backgroundColor = selected ? palette.selected : marks.includes(index) ? palette.peer : palette.cell;
+            const backgroundColor = selected ? palette.selected : marks.includes(index) ? palette.match : palette.cell;
             const color = selected ? palette.selectedText : palette.text;
             return (
               <View key={col} style={[styles.exampleCell, { backgroundColor, borderColor: palette.line }, col === 1 && styles.boxSpaceRight]}>
@@ -183,27 +177,28 @@ function ExampleBoard({ lesson }: { lesson: Lesson }) {
 }
 
 const styles = StyleSheet.create({
-  // Centres the tour on the screen, both ways.
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  tour: { width: '100%', maxWidth: TOUR_MAX_WIDTH, maxHeight: '100%', gap: spacing.md },
-  progress: { gap: spacing.sm },
-  step: { ...type.label, color: colors.accent },
-  segments: { flexDirection: 'row', gap: spacing.xs },
-  segment: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line },
-  segmentFilled: { backgroundColor: colors.accent },
-  // The card keeps one size for every step; longer text scrolls inside it.
-  card: { flex: 1, backgroundImage: gradients.panel },
-  cardContent: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md },
-  title: { ...type.title, fontSize: 24, lineHeight: 30 },
-  example: { width: '72%', maxWidth: 236, aspectRatio: 1, padding: 2, alignSelf: 'center', borderRadius: radius.sm, overflow: 'hidden' },
+  tour: { flex: 1, width: '100%', maxWidth: TOUR_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
+  segments: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl },
+  segment: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#D9D0C3' },
+  segmentFilled: { backgroundColor: colors.orangeDeep },
+  // The content keeps the space between the segments and the buttons; longer text scrolls inside it.
+  scroll: { flex: 1 },
+  cardContent: { flexGrow: 1, paddingVertical: spacing.sm, gap: spacing.md },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', color: colors.text },
+  body: { fontSize: 18, lineHeight: 26, color: colors.text },
+  example: {
+    width: '86%', maxWidth: 320, aspectRatio: 1, padding: 3, alignSelf: 'center', borderRadius: 6, overflow: 'hidden',
+    marginVertical: spacing.sm,
+  },
   exampleRow: { flex: 1, flexDirection: 'row' },
   exampleCell: { flex: 1, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  boxSpaceBottom: { marginBottom: 2 },
-  boxSpaceRight: { marginRight: 2 },
-  digit: { fontSize: 24, fontWeight: '800' },
-  notes: { fontSize: 12, fontWeight: '700' },
-  variantBoard: { alignItems: 'center' },
-  caption: { ...type.dim, textAlign: 'center' },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  boxSpaceBottom: { marginBottom: 3 },
+  boxSpaceRight: { marginRight: 3 },
+  digit: { fontSize: 34, lineHeight: 40, fontWeight: '700', includeFontPadding: false },
+  notes: { fontSize: 14, fontWeight: '600' },
+  variantBoard: { alignItems: 'center', marginVertical: spacing.sm },
+  captionBox: { borderLeftWidth: 5, borderLeftColor: colors.orangeDeep, borderRadius: 6, backgroundColor: '#F7EAD8', paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  caption: { ...type.body, fontSize: 16 },
+  actions: { flexDirection: 'row', gap: spacing.md },
   action: { flex: 1 },
 });

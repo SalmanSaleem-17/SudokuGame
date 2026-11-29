@@ -26,6 +26,23 @@ npx eas-cli@latest build --profile development --platform android   # cloud buil
 npx expo run:android
 ```
 
+## Design
+
+The look is defined in four files, so a change of colour or type is made in one place:
+
+- `src/ui/theme.ts`: colours (cream pages, navy type, royal blue actions, orange highlights), gradients, shadows, spacing.
+- `src/ui/Text.tsx`: the one text component. It applies the Fredoka typeface and caps how far the system font size
+  can enlarge text, so large-text settings cannot break a layout. Use it instead of React Native's `Text`.
+- `src/ui/controls.tsx`: the page frame, buttons, choice chips and cards.
+- `src/ui/art.tsx`: the illustrations (tiles, pawns, stopwatch, calendar, trophy, medal). They are drawn from plain
+  views and take a `size`, so they stay sharp and in proportion on every screen. There are no illustration image files.
+
+Layouts are left to right only. Mirroring for right-to-left languages is turned off in the Android manifest
+(`withLeftToRightOnly` in `app.config.ts`) and at startup (`src/app/_layout.tsx`). Content is capped at about 520 dp
+wide and centred, so tablets and unfolded phones show the phone layout. The app is locked to portrait.
+
+The app icon, adaptive icon and launch mark in `assets/` were generated from the supplied icon artwork.
+
 ## Checks
 
 ```bash
@@ -95,10 +112,11 @@ IDs come from environment variables, read in one place (`app.config.ts`); see `.
 | --- | --- | --- |
 | `ADMOB_ANDROID_APP_ID` | **App ID**, format `ca-app-pub-…~…`. Baked into `AndroidManifest.xml` by the config plugin. | AdMob → Apps → your app → App settings |
 | `ADMOB_REWARDED_UNIT_ANDROID` | **Rewarded ad unit ID**, format `ca-app-pub-…/…`. Used at runtime. | AdMob → Apps → your app → Ad units |
-| `ADMOB_IOS_APP_ID`, `ADMOB_REWARDED_UNIT_IOS` | Optional iOS equivalents. | Same, for the iOS app |
+| `ADMOB_BANNER_UNIT_ANDROID` | Optional **banner ad unit ID**, format `ca-app-pub-…/…`. Shown in the strip under a cleared level. | AdMob → Apps → your app → Ad units |
+| `ADMOB_IOS_APP_ID`, `ADMOB_REWARDED_UNIT_IOS`, `ADMOB_BANNER_UNIT_IOS` | Optional iOS equivalents. | Same, for the iOS app |
 | `ADS_MODE` | `test` (default) or `production`. | — |
 
-- `ADS_MODE=test` uses Google's sample app ID and test rewarded unit, so it can never serve real ads.
+- `ADS_MODE=test` uses Google's sample app ID and test ad units, so it can never serve real ads.
 - `ADS_MODE=production` (set by the `production` profile in `eas.json`) **fails the build** if an Android ID is missing, malformed, or a Google test ID.
 - For EAS builds, set the production values as EAS environment variables for the production environment rather than committing them.
 
@@ -107,16 +125,21 @@ The same rewarded unit also powers the other opt-in offers: one extra mistake or
 2 per attempt), one extra mistake in a Play Now game with a mistake limit (up to 2 per game), a 30-second Speed Round
 extension (once per round), doubling the hint credits a finished game paid (once per game), a daily gift of 3 credits
 (once per day), unlocking a board theme (three themes are free), and repairing yesterday's missed daily streak. Every
-offer is a button the player presses; no ad ever starts on its own. Credits are also earned by playing (daily puzzles, streaks, level milestones,
+offer is a button the player presses; no rewarded ad ever starts on its own. Credits are also earned by playing (daily puzzles, streaks, level milestones,
 badges and player levels), each paid once under a fixed reward id.
 Credits are granted only from the SDK's earned-reward event, recorded with a unique attempt ID in the same SQLite
 transaction as the balance change. The balance is local convenience data: it is not server-verified and is lost on uninstall.
+
+The Level Cleared screen is the one place with an ad the player does not ask for: a banner in the strip under the
+result, taking the bottom 15% of the screen. It loads only when consent allows ad requests and a banner unit is
+configured. Offline, without consent, without a unit, or when no ad arrives within 8 seconds, the strip shows the game's own
+banner picture (`assets/house-banner.png`) instead. No other screen shows a banner, and nothing is shown over a board.
 
 ## What you still need to do
 
 ### AdMob
 
-1. Create the Android app in AdMob and one **Rewarded** ad unit. Put the two IDs in the variables above.
+1. Create the Android app in AdMob and one **Rewarded** ad unit. Put the two IDs in the variables above. For the banner under a cleared level, also create one **Banner** ad unit and set `ADMOB_BANNER_UNIT_ANDROID`.
 2. **Privacy & messaging** (AdMob → Privacy & messaging): create and publish a *European regulations* message for this app. Without a published message the consent form never appears and EEA/UK users are not asked. Add a *US states* message if you want one.
 3. In Privacy & messaging, also set the privacy policy URL the message links to.
 4. Link the AdMob app to the Play Store listing once the app is published, and complete AdMob's payment and account verification.
@@ -126,7 +149,7 @@ transaction as the balance change. The balance is local convenience data: it is 
 ### Google Play
 
 1. Create the app in Play Console for the Android package `com.sudoku.studio` defined in `app.config.ts`, and set up signing (EAS manages it by default).
-2. **Privacy policy**: required, because the ads SDK uses the advertising ID. Host one and add the URL in the Play Console. It should say the app has no accounts, stores game data only on the device, and uses Google AdMob for optional rewarded ads.
+2. **Privacy policy**: required, because the ads SDK uses the advertising ID. Host one and add the URL in the Play Console. It should say the app has no accounts, stores game data only on the device, and uses Google AdMob for optional rewarded ads and a banner ad on the Level Cleared screen.
 3. **Ads declaration**: answer *Yes, my app contains ads*.
 4. **Advertising ID declaration**: answer *Yes*, use case *Advertising or marketing* (the Mobile Ads SDK adds the `AD_ID` permission).
 5. **Data safety**: the app itself collects nothing, but declare what the Google Mobile Ads SDK collects. Use Google's published disclosure for the SDK as your source; it covers device or other IDs, approximate location, app interactions and diagnostics, shared for advertising.

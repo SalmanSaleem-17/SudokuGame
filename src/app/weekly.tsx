@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { DIFFICULTY_NAMES } from '../engine/grader';
 import { parseDateKey } from '../game/daily';
@@ -9,12 +9,13 @@ import { WEEKLY_DIFFICULTIES, localWeekKey, weeklyProgress } from '../game/event
 import { appStore, startWeekly } from '../state/app';
 import { formatTime } from '../state/clock';
 import { useStore } from '../state/store';
-import { Button, Card, Screen } from '../ui/controls';
+import { MedalArt, Pawn, Rays, Ribbon, Tile } from '../ui/art';
+import { Button, Card, HelpButton, Screen } from '../ui/controls';
 import { useAppActive, useScreenFocused } from '../ui/hooks';
-import { colors, gradients, radius, spacing, type } from '../ui/theme';
+import { Text } from '../ui/Text';
+import { colors, gradients, radius, shadows, spacing, type } from '../ui/theme';
 
-const STAGE_ICONS = ['leaf-outline', 'star-outline', 'diamond-outline'] as const;
-const STAGE_TINTS = [colors.good, colors.accent, colors.blue];
+const STAGE_PAWNS = ['green', 'orange', 'red'] as const;
 
 function weekRange(weekKey: string): string {
   const monday = parseDateKey(weekKey);
@@ -27,6 +28,7 @@ function weekRange(weekKey: string): string {
 
 export default function WeeklyScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const session = useStore(appStore, (s) => s.sessions.weekly);
   const completions = useStore(appStore, (s) => s.weeklyCompleted);
   const ready = useStore(appStore, (s) => s.ready);
@@ -52,6 +54,8 @@ export default function WeeklyScreen() {
   const atNextStage = !!progress.next && progress.next === activeStage;
   const pending = !!session?.completed;
   const play = () => router.push({ pathname: '/game', params: { slot: 'weekly' } });
+  // The picture scales with the screen, within limits, so it never crowds out the stages.
+  const art = Math.round(Math.min(Math.max(Math.min(width, 540) * 0.36, 108), 150));
 
   const launch = () => {
     setError(null);
@@ -75,33 +79,46 @@ export default function WeeklyScreen() {
   };
 
   return (
-    <Screen title="Weekly Challenge">
+    <Screen title="Weekly Challenge" hero right={<HelpButton topic="weekly" />}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Card style={styles.hero}>
-          <View style={styles.heroHeading}>
-            <View style={styles.heroCopy}>
-              <Text style={styles.eyebrow}>{weekRange(week)}</Text>
-              <Text style={type.title} accessibilityRole="header">
-                {progress.earned ? 'Weekly badge earned' : 'Three puzzles, one badge'}
-              </Text>
-              <Text style={type.dim}>
-                {progress.earned
-                  ? 'You cleared all three stages. A new set opens Monday.'
-                  : 'Solve all three stages in order to earn your weekly badge.'}
-              </Text>
-            </View>
-            <View style={[styles.emblem, progress.earned && styles.emblemEarned]} accessible={false}>
-              <Ionicons name={progress.earned ? 'ribbon' : 'ribbon-outline'} size={34}
-                color={progress.earned ? colors.onAccent : colors.accent} />
-            </View>
+        <View style={styles.dates}>
+          <Ionicons name="calendar-outline" size={22} color={colors.text} />
+          <Text style={styles.datesText}>{weekRange(week)}</Text>
+        </View>
+
+        <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={styles.artSide}>
+            <Tile digit={5} size={art * 0.3} rotate={-16} />
+            <Tile digit={3} size={art * 0.3} rotate={10} style={styles.artLow} />
           </View>
-          <View style={styles.progressRow}>
-            {WEEKLY_DIFFICULTIES.map((difficulty) => (
-              <View key={difficulty} style={[styles.progressBar, progress.completed.includes(difficulty) && styles.progressDone]} />
-            ))}
-            <Text accessibilityLabel={`${progress.completed.length} of 3 stages complete`} style={styles.progressCount}>
-              {progress.completed.length}/3
-            </Text>
+          <Rays size={art * 0.2} />
+          <MedalArt size={art} />
+          <Rays size={art * 0.2} flip />
+          <View style={styles.artSide}>
+            <Tile digit={9} size={art * 0.3} rotate={14} />
+            <Pawn color="blue" size={art * 0.4} style={styles.artLow} />
+          </View>
+        </View>
+
+        <Ribbon style={styles.ribbon}>
+          <Text style={styles.ribbonText} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {progress.earned ? 'Weekly badge earned' : 'Three puzzles, one badge'}
+          </Text>
+        </Ribbon>
+
+        <Card style={styles.progress}>
+          <Text style={styles.progressLabel} accessibilityLabel={`${progress.completed.length} of 3 stages complete`}>
+            Progress: {progress.completed.length}/3
+          </Text>
+          <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {WEEKLY_DIFFICULTIES.map((difficulty) => {
+              const done = progress.completed.includes(difficulty);
+              return (
+                <View key={difficulty} style={[styles.dot, done && styles.dotDone]}>
+                  {done && <Ionicons name="checkmark" size={18} color={colors.onAccent} />}
+                </View>
+              );
+            })}
           </View>
         </Card>
 
@@ -111,21 +128,25 @@ export default function WeeklyScreen() {
             const current = progress.next === difficulty;
             const moving = current && atNextStage;
             const result = done ? completions.find((item) => item.dateKey === week && item.difficulty === difficulty) : null;
-            const status = done ? 'Completed' : moving ? (pending ? 'Result ready to save' : 'In progress')
-              : current ? 'Ready to play' : 'Locked';
-            const tint = STAGE_TINTS[index];
+            const status = done ? `Completed${result ? ` · ${formatTime(result.timeMs)}` : ''}`
+              : moving ? (pending ? 'Result ready to save' : 'In progress')
+                : current ? 'Ready to play'
+                  : `Complete ${DIFFICULTY_NAMES[WEEKLY_DIFFICULTIES[index - 1] ?? difficulty]} to unlock`;
+            const locked = !done && !current;
             return (
-              <Card key={difficulty} style={[styles.stage, current && styles.currentStage]}>
-                <View style={[styles.stageIcon, { borderColor: `${tint}80`, backgroundColor: `${tint}20` }]}>
-                  <Ionicons name={STAGE_ICONS[index]} size={21} color={tint} />
-                </View>
+              <View key={difficulty} style={[styles.stage, current && styles.currentStage]}
+                accessible accessibilityLabel={`${DIFFICULTY_NAMES[difficulty]}, ${status}`}>
+                <Pawn color={STAGE_PAWNS[index]} size={42} />
                 <View style={styles.stageText}>
-                  <Text style={type.heading}>{DIFFICULTY_NAMES[difficulty]}</Text>
-                  <Text style={type.dim}>{status}{result ? ` · ${formatTime(result.timeMs)}` : ''}</Text>
+                  <Text style={styles.stageName} numberOfLines={1}>{DIFFICULTY_NAMES[difficulty]}</Text>
+                  <View style={styles.stageStatus}>
+                    {locked && <Ionicons name="lock-closed" size={14} color={colors.textDim} />}
+                    <Text style={styles.stageStatusText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{status}</Text>
+                  </View>
                 </View>
-                <Ionicons name={done ? 'checkmark-circle' : current ? 'play-circle-outline' : 'lock-closed-outline'}
-                  size={22} color={done ? colors.good : current ? colors.accent : colors.textFaint} />
-              </Card>
+                <Ionicons name={done ? 'checkmark-circle' : current ? 'chevron-forward' : 'lock-closed'}
+                  size={done ? 26 : 22} color={done ? colors.good : current ? colors.accent : colors.textFaint} />
+              </View>
             );
           })}
         </View>
@@ -133,12 +154,15 @@ export default function WeeklyScreen() {
         {loadError ? (
           <Text style={styles.error}>Your weekly progress could not be loaded.</Text>
         ) : pending ? (
-          <Button label="Save pending result" variant="primary" icon="checkmark-circle-outline" onPress={play} />
+          <Button label="Save pending result" variant="primary" large icon="checkmark-circle-outline" onPress={play} />
         ) : progress.next ? (
           <Button label={atNextStage ? 'Continue puzzle' : `Play ${DIFFICULTY_NAMES[progress.next]}`}
-            variant="primary" icon="play" disabled={!ready} onPress={atNextStage ? play : launchNext} />
+            variant="primary" large icon="play" disabled={!ready} onPress={atNextStage ? play : launchNext} />
         ) : (
-          <Button label="View achievements" icon="trophy-outline" onPress={() => router.push('/achievements')} />
+          <>
+            <Text style={styles.done}>You cleared all three stages. A new set opens Monday.</Text>
+            <Button label="View achievements" icon="trophy-outline" onPress={() => router.push('/achievements')} />
+          </>
         )}
         {error ? <Text style={styles.error} accessibilityLiveRegion="polite">{error}</Text> : null}
         {carried && !pending ? (
@@ -154,27 +178,31 @@ export default function WeeklyScreen() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: 540, alignSelf: 'center', padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
-  hero: { padding: spacing.lg, gap: spacing.lg, backgroundImage: gradients.panel, borderColor: colors.accentEdge },
-  heroHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  heroCopy: { flex: 1, gap: spacing.xs },
-  eyebrow: { ...type.label, color: colors.accent },
-  emblem: {
-    width: 62, height: 62, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accentSoft, borderColor: colors.accentEdge, borderWidth: 1,
-  },
-  emblemEarned: { backgroundColor: colors.accent, backgroundImage: gradients.gold, borderColor: colors.accent },
-  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  progressBar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.line },
-  progressDone: { backgroundColor: colors.accent },
-  progressCount: { ...type.label, color: colors.accent, fontVariant: ['tabular-nums'] },
+  content: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
+  dates: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  datesText: { fontSize: 18, lineHeight: 23, fontWeight: '500', color: colors.text },
+  art: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  artSide: { alignItems: 'center', gap: spacing.md },
+  artLow: { marginTop: spacing.xs },
+  ribbon: { marginTop: -spacing.lg },
+  ribbonText: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.text },
+  progress: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  progressLabel: { ...type.heading, fontSize: 18, flexShrink: 1 },
+  dots: { flexDirection: 'row', gap: spacing.md },
+  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EADCC6' },
+  dotDone: { backgroundColor: colors.orange, backgroundImage: gradients.gold },
   stageList: { gap: spacing.sm },
-  stage: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
-  currentStage: { borderColor: colors.accentEdge },
-  stageIcon: {
-    width: 42, height: 42, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', borderWidth: 1,
+  stage: {
+    minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,
+    borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line,
+    backgroundColor: colors.surface, backgroundImage: gradients.panel, boxShadow: shadows.card,
   },
-  stageText: { flex: 1, gap: spacing.xs },
+  currentStage: { borderColor: colors.accent, borderWidth: 2.5, backgroundColor: colors.accentSoft, backgroundImage: gradients.selected },
+  stageText: { flex: 1, gap: 1 },
+  stageName: { fontSize: 21, lineHeight: 26, fontWeight: '700', color: colors.text },
+  stageStatus: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  stageStatusText: { ...type.dim, fontSize: 15, flexShrink: 1 },
+  done: { ...type.dim, textAlign: 'center' },
   carried: { gap: spacing.sm, padding: spacing.lg },
-  error: { ...type.dim, color: colors.warn },
+  error: { ...type.dim, color: colors.warn, textAlign: 'center' },
 });

@@ -1,21 +1,22 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
-import { ENABLED_DIFFICULTIES } from '../data/pool';
-import { DIFFICULTY_NAMES, type Difficulty } from '../engine/grader';
-import { PLAY_BOARD_SIZES, isMiniResult } from '../game/playFormat';
-import { playerLevel } from '../game/rewards';
-import { currentStreak } from '../game/streak';
-import { appStore } from '../state/app';
-import { formatTime } from '../state/clock';
-import { useStore } from '../state/store';
-import type { Completion } from '../storage/repository';
-import { Button, Card, type IconName, Screen } from '../ui/controls';
-import { useAppActive } from '../ui/hooks';
-import { colors, gradients, radius, spacing, type } from '../ui/theme';
-import { useCompletionHistory } from '../ui/useCompletionHistory';
+import { ENABLED_DIFFICULTIES } from '../../data/pool';
+import { DIFFICULTY_NAMES, type Difficulty } from '../../engine/grader';
+import { PLAY_BOARD_SIZES, isMiniResult } from '../../game/playFormat';
+import { playerLevel } from '../../game/rewards';
+import { currentStreak } from '../../game/streak';
+import { appStore } from '../../state/app';
+import { formatTime } from '../../state/clock';
+import { useStore } from '../../state/store';
+import type { Completion } from '../../storage/repository';
+import { Button, Card, type IconName, Screen } from '../../ui/controls';
+import { useAppActive } from '../../ui/hooks';
+import { colors, gradients, radius, spacing, type } from '../../ui/theme';
+import { useCompletionHistory } from '../../ui/useCompletionHistory';
+import { Text } from '../../ui/Text';
 
 interface DifficultySummary {
   solved: number;

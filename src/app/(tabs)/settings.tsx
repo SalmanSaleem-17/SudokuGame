@@ -1,31 +1,32 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useRef, useState } from 'react';
-import { Alert, type LayoutChangeEvent, Linking, Pressable, ScrollView, type ScrollViewInstance, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, type LayoutChangeEvent, Linking, Pressable, ScrollView, type ScrollViewInstance, Share, StyleSheet, View } from 'react-native';
 
-import { CREDITS_PER_REWARD } from '../ads/rewardController';
-import { STORE_URL } from '../game/links';
-import { REMINDER_HOURS } from '../game/settings';
-import { pickBackup, shareBackup } from '../platform/backup';
-import { requestReminderPermission, syncReminder } from '../platform/reminders';
-import { DAILY_GIFT_CREDITS } from '../game/rewards';
-import { appStore, exportBackup, importBackup, isDailyGiftReady, resetProgress, showPrivacyOptions, updateSettings, watchAdForDailyGift } from '../state/app';
-import { useStore } from '../state/store';
-import { InvalidBackupError } from '../storage/repository';
-import { BOARD_PALETTES, BOARD_THEME_NAMES } from '../ui/boardTheme';
-import { AdOffer } from '../ui/AdOffer';
-import { Card, type IconName, Screen, ToggleRow } from '../ui/controls';
-import { colors, radius, spacing, TOUCH, type } from '../ui/theme';
+import { CREDITS_PER_REWARD } from '../../ads/rewardController';
+import { STORE_URL } from '../../game/links';
+import { REMINDER_HOURS } from '../../game/settings';
+import { pickBackup, shareBackup } from '../../platform/backup';
+import { requestReminderPermission, syncReminder } from '../../platform/reminders';
+import { DAILY_GIFT_CREDITS } from '../../game/rewards';
+import { appStore, exportBackup, importBackup, isDailyGiftReady, resetProgress, showPrivacyOptions, updateSettings, watchAdForDailyGift } from '../../state/app';
+import { useStore } from '../../state/store';
+import { InvalidBackupError } from '../../storage/repository';
+import { BOARD_PALETTES, BOARD_THEME_NAMES } from '../../ui/boardTheme';
+import { AdOffer } from '../../ui/AdOffer';
+import { Card, type IconName, Screen, ToggleRow } from '../../ui/controls';
+import { colors, radius, spacing, TOUCH, type } from '../../ui/theme';
+import { Text } from '../../ui/Text';
 
 const PRIVACY_URL = 'https://salmansaleem.dev/privacy/sudoku-studio';
 const TERMS_URL = 'https://salmansaleem.dev/terms/sudoku-studio';
 
 const palettes = {
-  gameplay: { tint: '#C0CEDD', fill: '#1C2128', border: '#3A444E' },
-  comfort: { tint: '#B4CCBF', fill: '#1C2522', border: '#3C4B43' },
-  appearance: { tint: '#E8CA96', fill: '#252019', border: '#5B4B32' },
-  data: { tint: '#C9BEDD', fill: '#221F28', border: '#4A4358' },
-  about: { tint: '#D6D3CE', fill: '#222123', border: '#46413F' },
+  gameplay: { tint: '#1D4ADA', fill: '#EEF2FE', border: '#CBD7F8' },
+  comfort: { tint: '#2F8A3E', fill: '#EDF6EC', border: '#CBE3C8' },
+  appearance: { tint: '#D96508', fill: '#FEF2DE', border: '#F4D9AE' },
+  data: { tint: '#7A4DD4', fill: '#F3EDFC', border: '#D9CBF3' },
+  about: { tint: '#3B456B', fill: '#FFF8EE', border: '#EBDAC2' },
 };
 
 /** Opens the system share sheet with a link to the game on Google Play. */
@@ -315,8 +316,8 @@ function ActionRow({ label, icon, external = false, tint = palettes.about.tint, 
 const styles = StyleSheet.create({
   content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 520, width: '100%', alignSelf: 'center' },
   group: { gap: spacing.sm },
-  groupTitle: { ...type.label, fontSize: 14, fontWeight: '800', paddingHorizontal: spacing.xs },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(233, 234, 235, 0.16)', marginHorizontal: spacing.md },
+  groupTitle: { ...type.label, fontSize: 15, fontWeight: '700', color: colors.text, paddingHorizontal: spacing.xs },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(11, 20, 64, 0.12)', marginHorizontal: spacing.md },
   action: {
     minHeight: TOUCH + 4,
     flexDirection: 'row',
@@ -331,7 +332,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.23)',
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
   },
   themeSwatch: {
     width: 33, height: 33, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between',
@@ -340,21 +341,21 @@ const styles = StyleSheet.create({
   themeSquare: { width: '48%', height: '48%' },
   actionLabel: { ...type.body, fontWeight: '700' },
   rowCopy: { flex: 1 },
-  pressed: { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+  pressed: { backgroundColor: 'rgba(29, 74, 218, 0.07)' },
   disabled: { opacity: 0.45 },
   note: { ...type.dim, fontSize: 12, lineHeight: 17, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   hours: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.md },
   hour: {
     flexGrow: 1, flexBasis: '22%', minHeight: TOUCH - 4, alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: 'rgba(0, 0, 0, 0.23)',
+    borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFDF8',
   },
-  hourSelected: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  hourLabel: { color: colors.text, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  hourLabelSelected: { color: colors.accent },
+  hourSelected: { borderColor: colors.accent, backgroundColor: colors.accent },
+  hourLabel: { color: colors.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  hourLabelSelected: { color: colors.onAccent },
   creditCard: {
-    backgroundColor: '#29241C',
-    backgroundImage: 'linear-gradient(130deg, #332B20 0%, #28231C 64%, #1C1B19 100%)',
-    borderColor: '#695637',
+    backgroundColor: '#FEF0D2',
+    backgroundImage: 'linear-gradient(180deg, #FFEFCB 0%, #FEE0AC 100%)',
+    borderColor: '#F6DDAE',
   },
   creditAction: {
     minHeight: 72,
@@ -367,7 +368,7 @@ const styles = StyleSheet.create({
   creditIcon: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.orange,
     width: 39,
     height: 39,
     borderRadius: radius.md,
@@ -375,8 +376,8 @@ const styles = StyleSheet.create({
   },
   creditSubtitle: { ...type.dim, fontSize: 12, lineHeight: 17 },
   creditCount: {
-    color: colors.accent,
-    backgroundColor: '#191713',
+    color: colors.text,
+    backgroundColor: '#FFFDF8',
     borderRadius: radius.sm,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,

@@ -1,4 +1,5 @@
 import miniLevels from '../data/miniLevels.json';
+import variantPuzzles from '../data/variantPuzzles.json';
 import type { AlternateMode, AlternatePuzzleDefinition } from './alternateRules';
 
 // Order is part of each puzzle's save ID. Append new puzzles to each set.
@@ -149,5 +150,10 @@ export const ALTERNATE_PUZZLE_DATA: Readonly<Record<AlternateMode, readonly Alte
       regions: '000111222001112225000011125333344225333444555334474555666674888666777888667777888',
     },
   ],
+  // Made by scripts/generate-variants.ts.
+  'thermo': variantPuzzles.thermo,
+  'arrow': variantPuzzles.arrow,
+  'kropki': variantPuzzles.kropki,
+  'anti-knight': variantPuzzles['anti-knight'],
+  'sandwich': variantPuzzles.sandwich,
 };
-

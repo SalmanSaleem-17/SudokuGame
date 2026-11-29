@@ -1,11 +1,12 @@
 import { memo, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PEERS, colOf, digitsOf, hasDigit, rowOf } from '../engine/grid';
 import { MARK_PATTERN, MARK_TARGET, MARK_UNIT } from '../game/overlay';
 import { type BoardPalette, useBoardPalette } from './boardTheme';
 import { Motion } from './Motion';
 import { useReducedMotion } from './theme';
+import { Text } from './Text';
 
 const MARK_NONE = 0;
 

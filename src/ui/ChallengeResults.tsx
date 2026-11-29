@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
 
 import {
   type ChallengeScore,
@@ -15,6 +15,7 @@ import { formatTime } from '../state/clock';
 import { OwnChallengeScoreError } from '../storage/repository';
 import { Button, Card } from './controls';
 import { TOUCH, colors, gradients, radius, spacing, type } from './theme';
+import { Text } from './Text';
 
 export function formatChallengeTime(ms: number): string {
   return `${formatTime(ms)}.${String(ms % 1000).padStart(3, '0')}`;

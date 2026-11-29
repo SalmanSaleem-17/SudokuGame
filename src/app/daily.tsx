@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { DAILY_POOL } from '../data/pool';
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -11,17 +11,20 @@ import { appStore, clearRewardOutcome, getDailyCompletion, startDaily, watchAdTo
 import { formatTime } from '../state/clock';
 import { useStore } from '../state/store';
 import type { Completion } from '../storage/repository';
-import { Button, Card, IconButton, Screen } from '../ui/controls';
+import { CalendarArt, Pawn, Rays, Tile } from '../ui/art';
+import { Button, Card, HelpButton, Screen } from '../ui/controls';
 import { useAppActive, useScreenFocused } from '../ui/hooks';
-import { colors, gradients, radius, spacing, type } from '../ui/theme';
+import { Text } from '../ui/Text';
+import { colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const longDate = (key: string) =>
   parseDateKey(key).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
 export default function DailyScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const session = useStore(appStore, (s) => s.sessions.daily);
   const completedList = useStore(appStore, (s) => s.dailyCompleted);
   const streakDays = useStore(appStore, (s) => s.streakDays);
@@ -102,61 +105,78 @@ export default function DailyScreen() {
       { text: 'Start today', style: 'destructive', onPress: startToday },
     ]);
   };
+  // The picture scales with the screen, within limits.
+  const art = Math.round(Math.min(Math.max(Math.min(width, 520) * 0.3, 92), 128));
 
   return (
-    <Screen title="Daily Puzzle">
+    <Screen title="Daily Puzzle" hero right={<HelpButton topic="daily" />}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Card style={styles.hero}>
-          <View style={styles.heroHeading}>
-            <View style={styles.heroText}>
-              <Text style={styles.todayLabel}>TODAY’S CHALLENGE</Text>
-              <Text style={styles.heroTitle} accessibilityRole="header">{longDate(today)}</Text>
-              <Text style={type.dim}>{DIFFICULTY_NAMES[puzzle.difficulty]} difficulty</Text>
-            </View>
-            <View style={styles.calendarEmblem} accessible={false}>
-              <Ionicons name="calendar-outline" size={30} color={colors.accent} />
-            </View>
+        <View style={styles.dateBlock}>
+          <View style={styles.dateRow}>
+            <Ionicons name="calendar-outline" size={22} color={colors.text} />
+            <Text style={styles.dateText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{longDate(today)}</Text>
           </View>
-          {status.kind === 'completed' ? (
-            <View style={styles.doneRow}>
-              <Ionicons name="checkmark-circle" size={22} color={colors.good} />
-              <Text style={[type.body, styles.doneText]}>
-                Completed{result ? ` in ${formatTime(result.timeMs)}` : ''}. Come back tomorrow for a new puzzle.
-              </Text>
-            </View>
-          ) : status.kind === 'resume' ? (
-            <Button label="Continue" detail={formatTime(session?.elapsedMs ?? 0)} variant="primary" icon="play" onPress={play} />
-          ) : (
-            <Button label="Play today's puzzle" variant="primary" icon="play" onPress={confirmStartToday} />
-          )}
-        </Card>
+          <Text style={styles.difficulty} accessibilityLabel={`${DIFFICULTY_NAMES[puzzle.difficulty]} difficulty`}>
+            {DIFFICULTY_NAMES[puzzle.difficulty]}
+          </Text>
+        </View>
+
+        <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <Tile digit={8} size={art * 0.34} rotate={-14} style={styles.artTile} />
+          <Rays size={art * 0.24} />
+          <CalendarArt size={art} />
+          <Rays size={art * 0.24} flip />
+          <View style={styles.artSide}>
+            <Tile digit={4} size={art * 0.34} rotate={14} />
+            <Pawn color="blue" size={art * 0.46} />
+          </View>
+        </View>
+
+        {status.kind === 'completed' ? (
+          <View style={styles.doneRow}>
+            <Ionicons name="checkmark-circle" size={24} color={colors.good} />
+            <Text style={styles.doneText}>
+              Completed{result ? ` in ${formatTime(result.timeMs)}` : ''}. Come back tomorrow for a new puzzle.
+            </Text>
+          </View>
+        ) : status.kind === 'resume' ? (
+          <Button label="Continue" detail={formatTime(session?.elapsedMs ?? 0)} variant="primary" large icon="play" onPress={play} />
+        ) : (
+          <Button label="Play today’s puzzle" variant="primary" large icon="play" onPress={confirmStartToday} />
+        )}
 
         <Card style={styles.streak}>
-          <View style={styles.streakHeading} accessible accessibilityLabel={`Daily streak, ${streak} ${streak === 1 ? 'day' : 'days'}`}>
-            <Ionicons name="flame-outline" size={22} color={colors.accent} />
-            <Text style={type.heading}>{streak} {streak === 1 ? 'day' : 'days'} streak</Text>
+          <View style={styles.streakHalf} accessible accessibilityLabel={`Daily streak, ${streak} ${streak === 1 ? 'day' : 'days'}`}>
+            <Ionicons name="flame" size={36} color={colors.orange} />
+            <Text style={styles.streakCount} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{streak}-day{'\n'}streak</Text>
           </View>
-          {repairable ? (
-            <>
-              <Text style={type.dim}>You missed {longDate(repairable)}. One optional ad repairs it and keeps your streak going.</Text>
-              {canRequestAds ? (
-                <Button label={adBusy ? 'Loading ad…' : 'Repair streak'} detail="Watch one ad" icon="play-circle-outline" onPress={repair} disabled={adBusy} />
-              ) : (
-                <Text style={type.dim}>Ads are unavailable right now.</Text>
-              )}
-              {repairOutcome && repairOutcome.kind !== 'earned' && (
-                <Text accessibilityLiveRegion="polite" style={type.dim}>
-                  {repairOutcome.kind === 'dismissed' ? 'The ad was closed before it finished, so the streak was not repaired.' : 'No ad is available right now.'}
-                </Text>
-              )}
-            </>
-          ) : (
-            <Text style={type.dim}>Finish the Daily Puzzle on its own day to grow your streak. Every 7th day in a row pays 3 hint credits.</Text>
-          )}
+          <View style={styles.streakRule} />
+          <View style={styles.streakGift}>
+            <Ionicons name="gift" size={30} color={colors.orange} />
+            <Text style={styles.streakText}>
+              Every 7th consecutive day earns <Text style={styles.streakReward}>3 hint credits.</Text>
+            </Text>
+          </View>
         </Card>
 
+        {repairable && (
+          <Card style={styles.repair}>
+            <Text style={type.dim}>You missed {longDate(repairable)}. One optional ad repairs it and keeps your streak going.</Text>
+            {canRequestAds ? (
+              <Button label={adBusy ? 'Loading ad…' : 'Repair streak'} detail="Watch one ad" icon="play-circle-outline" onPress={repair} disabled={adBusy} />
+            ) : (
+              <Text style={type.dim}>Ads are unavailable right now.</Text>
+            )}
+            {repairOutcome && repairOutcome.kind !== 'earned' && (
+              <Text accessibilityLiveRegion="polite" style={type.dim}>
+                {repairOutcome.kind === 'dismissed' ? 'The ad was closed before it finished, so the streak was not repaired.' : 'No ad is available right now.'}
+              </Text>
+            )}
+          </Card>
+        )}
+
         {carried && (
-          <Card style={styles.today}>
+          <Card style={styles.repair}>
             <Text style={type.label}>STILL IN PROGRESS</Text>
             <Text style={type.body}>{longDate(carried)}</Text>
             <Text style={type.dim}>This puzzle stays with the day it was started and will count for that date.</Text>
@@ -165,21 +185,15 @@ export default function DailyScreen() {
         )}
 
         <Card style={styles.calendar}>
-          <View style={styles.calendarHeading}>
-            <Ionicons name="checkmark-done-outline" size={21} color={colors.blue} />
-            <Text style={type.heading} accessibilityRole="header">Completed days</Text>
-          </View>
-          <Text style={styles.calendarHint}>Tap an earlier day to play the puzzle you missed.</Text>
+          <Text style={styles.calendarTitle} accessibilityRole="header">Completed days</Text>
           <View style={styles.monthRow}>
-            <IconButton icon="chevron-back" label="Previous month" onPress={() => shiftMonth(-1)} />
-            <Text style={styles.monthName}>{monthName}</Text>
-            <IconButton icon="chevron-forward" label="Next month" onPress={() => shiftMonth(1)} disabled={atCurrentMonth} />
+            <MonthArrow icon="chevron-back" label="Previous month" onPress={() => shiftMonth(-1)} />
+            <Text style={styles.monthName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{monthName}</Text>
+            <MonthArrow icon="chevron-forward" label="Next month" onPress={() => shiftMonth(1)} disabled={atCurrentMonth} />
           </View>
           <View style={styles.week}>
-            {WEEKDAYS.map((d, i) => (
-              <Text key={i} style={styles.weekday}>
-                {d}
-              </Text>
+            {WEEKDAYS.map((name) => (
+              <Text key={name} allowFontScaling={false} style={styles.weekday}>{name}</Text>
             ))}
           </View>
           {weeks.map((week, w) => (
@@ -193,10 +207,10 @@ export default function DailyScreen() {
                 const label = `${longDate(day.dateKey)}${done ? ', completed' : saved ? ', streak repaired' : ''}${isToday ? ', today' : ''}`;
                 const inner = (
                   <View style={[styles.dayInner, done && styles.dayDone, saved && styles.daySaved, isToday && styles.dayToday]}>
-                    <Text style={[styles.dayText, done && styles.dayTextDone]}>{day.day}</Text>
+                    <Text allowFontScaling={false} style={styles.dayText}>{day.day}</Text>
                     {/* A tick as well as the fill, so completion is not shown by colour alone. */}
-                    {done && <Ionicons name="checkmark" size={11} color={colors.onAccent} style={styles.tick} />}
-                    {saved && <Ionicons name="flame" size={10} color={colors.blue} style={styles.tick} />}
+                    {done && <Ionicons name="checkmark" size={11} color={colors.accent} style={styles.tick} />}
+                    {saved && <Ionicons name="flame" size={10} color={colors.orange} style={styles.tick} />}
                   </View>
                 );
                 return playable ? (
@@ -216,44 +230,84 @@ export default function DailyScreen() {
             </View>
           ))}
         </Card>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Earlier dates are available to play"
+          accessibilityHint="Shows the previous month. Tap a day there to play its puzzle"
+          onPress={() => shiftMonth(-1)}
+          style={({ pressed }) => [styles.earlier, pressed && styles.dayPressed]}>
+          <Ionicons name="time-outline" size={22} color={colors.text} />
+          <Text style={styles.earlierText}>Earlier dates are available to play.</Text>
+          <Ionicons name="chevron-forward" size={20} color={colors.text} />
+        </Pressable>
       </ScrollView>
     </Screen>
   );
 }
 
+function MonthArrow({ icon, label, onPress, disabled }: { icon: 'chevron-back' | 'chevron-forward'; label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      hitSlop={6}
+      style={({ pressed }) => [styles.monthArrow, (pressed || disabled) && styles.monthArrowQuiet]}>
+      <Ionicons name={icon} size={24} color={colors.text} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  hero: { padding: spacing.lg, gap: spacing.md, backgroundImage: gradients.panel },
-  today: { padding: spacing.lg, gap: spacing.md },
-  streak: { padding: spacing.lg, gap: spacing.sm },
-  streakHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  calendarHint: { ...type.dim, fontSize: 12, lineHeight: 16, paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
-  daySaved: { borderColor: colors.blue, borderStyle: 'dashed' },
-  dayPressed: { opacity: 0.6 },
-  heroHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs },
-  heroText: { flex: 1, gap: spacing.xs },
-  todayLabel: { ...type.label, color: colors.accent, letterSpacing: 1 },
-  heroTitle: { ...type.title, fontSize: 27, lineHeight: 32 },
-  calendarEmblem: {
-    width: 59, height: 59, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accentSoft, borderColor: colors.accentEdge, borderWidth: 1,
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  dateBlock: { alignItems: 'center', gap: spacing.sm },
+  dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, maxWidth: '100%' },
+  dateText: { flexShrink: 1, fontSize: 19, lineHeight: 24, fontWeight: '600', color: colors.text },
+  difficulty: {
+    paddingHorizontal: spacing.lg, paddingVertical: 3, borderRadius: 14, overflow: 'hidden',
+    backgroundColor: '#FDC57E', color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '600',
   },
+  art: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  artTile: { alignSelf: 'center' },
+  artSide: { alignItems: 'center', gap: spacing.sm },
   doneRow: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md,
-    borderRadius: radius.sm, backgroundColor: colors.blueSoft,
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg,
+    borderRadius: radius.md, backgroundColor: colors.goodSoft, borderWidth: 1.5, borderColor: '#BFE0C1',
   },
-  doneText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  calendar: { padding: spacing.sm, paddingBottom: spacing.md },
-  calendarHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.sm },
-  monthRow: { flexDirection: 'row', alignItems: 'center' },
-  monthName: { flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '600', color: colors.text },
+  doneText: { ...type.body, flex: 1, fontWeight: '500' },
+  streak: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: '#FEF0D2', backgroundImage: gradients.amber, borderColor: '#F6DDAE' },
+  streakHalf: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 0 },
+  streakCount: { fontSize: 19, lineHeight: 22, fontWeight: '700', color: colors.text },
+  streakRule: { width: 1.5, alignSelf: 'stretch', marginHorizontal: spacing.md, backgroundColor: '#EBCB93' },
+  streakGift: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  streakText: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: colors.text },
+  streakReward: { color: colors.warn, fontWeight: '700' },
+  repair: { padding: spacing.lg, gap: spacing.sm },
+  calendar: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md, gap: 2 },
+  calendarTitle: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  monthRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm },
+  monthArrow: { width: TOUCH, height: 40, alignItems: 'center', justifyContent: 'center' },
+  monthArrowQuiet: { opacity: 0.35 },
+  monthName: { flex: 1, textAlign: 'center', fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text },
   week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', paddingVertical: spacing.xs, ...type.label },
-  day: { flex: 1, aspectRatio: 1, padding: 3 },
-  dayInner: { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 999, borderWidth: 2, borderColor: 'transparent' },
-  dayDone: { backgroundColor: colors.accent },
-  dayToday: { borderColor: colors.accent },
-  dayText: { fontSize: 14, color: colors.textDim, fontVariant: ['tabular-nums'] },
-  dayTextDone: { color: colors.onAccent, fontWeight: '700' },
-  tick: { position: 'absolute', bottom: 1 },
+  weekday: { flex: 1, textAlign: 'center', paddingVertical: spacing.xs, fontSize: 13, lineHeight: 17, fontWeight: '500', color: colors.textDim },
+  day: { flex: 1, aspectRatio: 1.12, padding: 3 },
+  dayInner: {
+    flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 9,
+    borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFBF3',
+  },
+  dayDone: { backgroundColor: '#C9D7FC', borderColor: '#AFC2F7' },
+  daySaved: { borderColor: colors.orange, borderStyle: 'dashed' },
+  dayToday: { borderColor: colors.accent, borderWidth: 2.5 },
+  dayPressed: { opacity: 0.6 },
+  dayText: { fontSize: 15, lineHeight: 18, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },
+  tick: { position: 'absolute', bottom: 0 },
+  earlier: {
+    minHeight: 54, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg,
+    borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface,
+  },
+  earlierText: { flex: 1, fontSize: 16, lineHeight: 21, fontWeight: '500', color: colors.text },
 });

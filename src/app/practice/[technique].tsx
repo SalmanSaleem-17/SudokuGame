@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import { drillsOf } from '../../data/pool';
 import { computeCandidates } from '../../engine/grid';
@@ -15,6 +15,7 @@ import { Button, Card, Screen } from '../../ui/controls';
 import { haptic, useBoardSize } from '../../ui/hooks';
 import { PRACTICE_STYLES, PracticePreview } from '../../ui/PracticePreview';
 import { colors, radius, spacing, type } from '../../ui/theme';
+import { Text } from '../../ui/Text';
 
 const NO_ERRORS: ReadonlySet<number> = new Set();
 const EMPTY_NOTES: number[] = new Array(81).fill(0);
@@ -99,7 +100,7 @@ export default function DrillScreen() {
   };
 
   const info = DRILL_INFO[technique];
-  const { accent, edge, gradient } = PRACTICE_STYLES[technique];
+  const { edge, gradient } = PRACTICE_STYLES[technique];
   const drillNumber = (index % records.length) + 1;
   const progressText = `Drill ${drillNumber} of ${records.length}`;
 
@@ -113,12 +114,12 @@ export default function DrillScreen() {
             <View style={styles.lessonCopy}>
               <Text style={styles.lessonTitle} accessibilityRole="header">{info.title}</Text>
               <Text style={type.body}>{info.summary}</Text>
-              <Text style={[type.dim, { color: accent }]}>Also called {TECHNIQUE_NAMES[technique].toLowerCase()}.</Text>
+              <Text style={type.dim}>Also called {TECHNIQUE_NAMES[technique].toLowerCase()}.</Text>
             </View>
           </Card>
           <Card style={styles.guide}>
             <Text style={type.heading} accessibilityRole="header">How it works</Text>
-            <Text style={[type.label, { color: accent }]}>{`Step ${lessonStep + 1} of ${info.steps.length}`}</Text>
+            <Text style={[type.label, styles.step]}>{`Step ${lessonStep + 1} of ${info.steps.length}`}</Text>
             <Text style={type.body} accessibilityLiveRegion="polite">{info.steps[lessonStep]}</Text>
           </Card>
           <Button
@@ -144,14 +145,14 @@ export default function DrillScreen() {
             accessible
             accessibilityRole="progressbar"
             accessibilityValue={{ min: 0, max: records.length, now: drillNumber, text: progressText }}>
-            <Text style={[type.label, { color: accent }]}>{progressText}</Text>
+            <Text style={[type.label, styles.step]}>{progressText}</Text>
             <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${(drillNumber / records.length) * 100}%`, backgroundColor: accent }]} />
+              <View style={[styles.progressFill, { width: `${(drillNumber / records.length) * 100}%`, backgroundColor: colors.orange }]} />
             </View>
           </View>
           {phase.kind === 'asking' && (
             <Card style={[styles.prompt, { borderColor: edge, backgroundImage: gradient }]}>
-              <Ionicons name={drill.answerType === 'digit' ? 'keypad-outline' : 'grid-outline'} size={20} color={accent} />
+              <Ionicons name={drill.answerType === 'digit' ? 'keypad-outline' : 'grid-outline'} size={20} color={colors.accent} />
               <Text style={[type.body, styles.promptText]}>{drill.prompt}</Text>
             </Card>
           )}
@@ -189,8 +190,8 @@ export default function DrillScreen() {
           <View style={[styles.answerControls, { width: boardSize }]}>
             <Card style={[styles.panel, phase.correct ? styles.correctPanel : { borderColor: edge, backgroundImage: gradient }]}>
               <View style={styles.answerHeading}>
-                <Ionicons name={phase.correct ? 'checkmark-circle' : 'bulb-outline'} size={24} color={phase.correct ? colors.good : accent} />
-                <Text style={[type.heading, styles.answerTitle, { color: phase.correct ? colors.good : accent }]} accessibilityLiveRegion="polite">
+                <Ionicons name={phase.correct ? 'checkmark-circle' : 'bulb-outline'} size={24} color={phase.correct ? colors.good : colors.accent} />
+                <Text style={[type.heading, styles.answerTitle, { color: phase.correct ? colors.good : colors.text }]} accessibilityLiveRegion="polite">
                   {phase.correct ? 'Correct' : 'How it works'}
                 </Text>
               </View>
@@ -228,7 +229,8 @@ const styles = StyleSheet.create({
   retryText: { ...type.dim, color: colors.warn, flex: 1 },
   answerHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   answerTitle: { flex: 1 },
-  correctPanel: { borderColor: '#486051', backgroundColor: '#1C2922' },
+  step: { color: colors.orangeDeep },
+  correctPanel: { borderColor: '#BFE0C1', backgroundColor: colors.goodSoft },
   actions: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
 });

@@ -31,9 +31,21 @@ const withOptionalPortraitFeature: ConfigPlugin = (config) =>
   });
 
 /**
+ * The layouts are designed left to right. Without this, Android mirrors every screen when
+ * the phone's language is right-to-left (Arabic, Urdu, Hebrew, Persian), which breaks them.
+ * The game also turns mirroring off in JavaScript at startup (see src/app/_layout.tsx).
+ */
+const withLeftToRightOnly: ConfigPlugin = (config) =>
+  withAndroidManifest(config, (android) => {
+    const application = android.modResults.manifest.application?.[0];
+    if (application) application.$['android:supportsRtl'] = 'false';
+    return android;
+  });
+
+/**
  * AdMob configuration is read from environment variables (see .env.example).
  *
- *   ADS_MODE=test        Google's sample app ID and test rewarded units. No real ads.
+ *   ADS_MODE=test        Google's sample app ID and test ad units. No real ads.
  *   ADS_MODE=production  Requires your own IDs. The build fails here if any are missing
  *                        or still point at Google's test publisher.
  */
@@ -43,6 +55,9 @@ const TEST = {
   iosAppId: `${GOOGLE_TEST_PUBLISHER}~1458002511`,
   rewardedAndroid: `${GOOGLE_TEST_PUBLISHER}/5224354917`,
   rewardedIos: `${GOOGLE_TEST_PUBLISHER}/1712485313`,
+  // Google's adaptive banner test units.
+  bannerAndroid: `${GOOGLE_TEST_PUBLISHER}/9214589741`,
+  bannerIos: `${GOOGLE_TEST_PUBLISHER}/2435281174`,
 };
 
 const APP_ID_PATTERN = /^ca-app-pub-\d{16}~\d{10}$/;
@@ -76,10 +91,13 @@ function resolveAds() {
     rewardedAndroid: productionId('ADMOB_REWARDED_UNIT_ANDROID', UNIT_ID_PATTERN, true)!,
     iosAppId: productionId('ADMOB_IOS_APP_ID', APP_ID_PATTERN, false),
     rewardedIos: productionId('ADMOB_REWARDED_UNIT_IOS', UNIT_ID_PATTERN, false),
+    // The banner under a cleared level is optional: without a unit, that strip shows the game's own banner picture.
+    bannerAndroid: productionId('ADMOB_BANNER_UNIT_ANDROID', UNIT_ID_PATTERN, false),
+    bannerIos: productionId('ADMOB_BANNER_UNIT_IOS', UNIT_ID_PATTERN, false),
   };
 }
 
-const LAUNCH_BACKGROUND = '#0C0D10';
+const LAUNCH_BACKGROUND = '#FBF1E6';
 
 // WorkManager instantiates these generated Room databases and input mergers by reflection.
 // R8 removed their constructors in the version 2 release.
@@ -101,8 +119,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     scheme: 'sudokustudio',
     version: '1.0.0',
     orientation: 'portrait',
-    icon: './assets/icon.png',
-    userInterfaceStyle: 'dark',
+    icon: './assets/sudoku-icon-courier.png',
+    userInterfaceStyle: 'light',
     backgroundColor: LAUNCH_BACKGROUND,
     ios: {
       supportsTablet: false,
@@ -114,25 +132,26 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       allowBackup: false,
       versionCode: 3,
       adaptiveIcon: {
-        foregroundImage: './assets/adaptive-icon.png',
-        backgroundColor: '#1A191A',
+        // The same board as the icon, drawn smaller so a round launcher mask never cuts its corners.
+        foregroundImage: './assets/sudoku-icon-courier-adaptive.png',
+        backgroundColor: '#FFFFFF',
       },
     },
     plugins: [
       'expo-router',
       'expo-sqlite',
       // Local Daily Puzzle reminder only; no push notifications are used.
-      ['expo-notifications', { color: '#FFC64A' }],
+      ['expo-notifications', { color: '#1D4ADA' }],
       ['expo-build-properties', { android: { extraProguardRules: ANDROID_STARTUP_KEEP_RULES } }],
       [
         'expo-splash-screen',
         {
-          image: './assets/sudoku-graphite-wordmark.png',
+          image: './assets/splash-mark.png',
           backgroundColor: LAUNCH_BACKGROUND,
           resizeMode: 'contain',
-          // The wide wordmark fits inside Android's 192 dp circular splash safe area at this width.
-          imageWidth: 172,
-          ios: { imageWidth: 240 },
+          // The square mark fits inside Android's 192 dp circular splash safe area at this width.
+          imageWidth: 128,
+          ios: { imageWidth: 150 },
         },
       ],
       [
@@ -154,10 +173,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ads: {
         mode: ads.mode,
         rewardedUnitId: { android: ads.rewardedAndroid, ios: ads.rewardedIos },
+        bannerUnitId: { android: ads.bannerAndroid, ios: ads.bannerIos },
         // Development only: simulate rewarded ads where the native SDK is absent (Expo Go).
         devMock: process.env.ADS_DEV_MOCK === '1',
       },
     },
   };
-  return withOptionalPortraitFeature(withCmakePlatformPathLimit(expo));
+  return withLeftToRightOnly(withOptionalPortraitFeature(withCmakePlatformPathLimit(expo)));
 };

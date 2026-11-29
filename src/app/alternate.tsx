@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -23,22 +23,29 @@ import { ContinueWithAd } from '../ui/AdOffer';
 import { AlternateBoard } from '../ui/AlternateBoard';
 import { Keypad } from '../ui/Keypad';
 import { LevelFailure } from '../ui/LevelFailure';
+import { ModePicker } from '../ui/ModePicker';
+import { VariantGrid } from '../ui/VariantGrid';
 import { confirmQuitGame } from '../ui/confirmQuitGame';
-import { Button, Card, IconButton, Screen } from '../ui/controls';
+import { Button, Card, HelpButton, IconButton, Screen } from '../ui/controls';
 import type { IconName } from '../ui/controls';
 import { haptic, useAppActive, useBoardSize, useScreenFocused } from '../ui/hooks';
-import { colors, gameControlSurfaces, radius, spacing, TOUCH, type } from '../ui/theme';
+import { Text } from '../ui/Text';
+import { colors, gameControlSurfaces, gradients, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
 
 const modeVisuals: Record<AlternateMode, { icon: IconName; tint: string; accent: string }> = {
-  'mini-4': { icon: 'grid-outline', tint: colors.good, accent: '#263B33' },
+  'mini-4': { icon: 'grid-outline', tint: colors.good, accent: colors.goodSoft },
   'mini-6': { icon: 'apps-outline', tint: colors.blue, accent: colors.blueSoft },
   diagonal: { icon: 'close-outline', tint: colors.blue, accent: colors.blueSoft },
-  killer: { icon: 'calculator-outline', tint: colors.accent, accent: colors.accentSoft },
+  killer: { icon: 'calculator-outline', tint: colors.orangeDeep, accent: colors.orangeSoft },
   irregular: { icon: 'extension-puzzle-outline', tint: colors.purple, accent: colors.purpleSoft },
+  thermo: { icon: 'thermometer-outline', tint: colors.orangeDeep, accent: colors.orangeSoft },
+  arrow: { icon: 'trending-up-outline', tint: colors.blue, accent: colors.blueSoft },
+  kropki: { icon: 'ellipse-outline', tint: colors.orangeDeep, accent: colors.orangeSoft },
+  'anti-knight': { icon: 'shield-outline', tint: colors.purple, accent: colors.purpleSoft },
+  sandwich: { icon: 'reorder-three-outline', tint: colors.good, accent: colors.goodSoft },
 };
 
 const MINI: AlternateMode[] = ['mini-4', 'mini-6'];
-const VARIANTS: AlternateMode[] = ['diagonal', 'killer', 'irregular'];
 
 export default function AlternateScreen() {
   const params = useLocalSearchParams<{ mode?: string; play?: string; source?: string }>();
@@ -55,49 +62,10 @@ export default function AlternateScreen() {
 }
 
 function AlternatePicker({ variants }: { variants: boolean }) {
-  const title = variants ? 'Sudoku Variants' : 'Mini Sudoku';
   return (
-    <Screen title={title}>
-      <ScrollView contentContainerStyle={styles.picker}>
-        <View style={styles.pickerIntro}>
-          <Text accessibilityRole="header" style={type.title}>{variants ? 'Pick a new rule' : 'Pick a board size'}</Text>
-          <Text style={type.dim}>{variants ? 'Each variant has its own set of puzzles.' : 'Smaller boards are a good place to begin.'}</Text>
-        </View>
-        {(variants ? VARIANTS : MINI).map((mode) => {
-          const detail = ALTERNATE_MODES[mode];
-          const visual = modeVisuals[mode];
-          return (
-            // The card holds two controls side by side: the game itself, and its how-to-play guide.
-            <View key={mode} style={[styles.choice, { borderColor: visual.accent }]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={detail.name}
-                accessibilityHint={detail.description}
-                onPress={() => router.push({ pathname: '/alternate', params: { mode, source: 'picker' } })}
-                style={({ pressed }) => [styles.choiceMain, pressed && styles.pressed]}>
-                <View style={[styles.choiceIcon, { backgroundColor: visual.accent }]}>
-                  <Ionicons name={visual.icon} size={26} color={visual.tint} />
-                </View>
-                <View style={styles.choiceText}>
-                  <Text style={styles.choiceTitle}>{detail.name}</Text>
-                  <Text style={type.dim}>{detail.description}</Text>
-                </View>
-                {!isVariantMode(mode) && <Ionicons name="chevron-forward" size={19} color={visual.tint} />}
-              </Pressable>
-              {isVariantMode(mode) && (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`How to play ${detail.name}`}
-                  onPress={() => router.push({ pathname: '/how-to-play', params: { variant: mode } })}
-                  style={({ pressed }) => [styles.howTo, { borderLeftColor: visual.accent }, pressed && styles.pressed]}>
-                  <Ionicons name="help-circle-outline" size={24} color={visual.tint} />
-                  <Text style={[styles.howToLabel, { color: visual.tint }]}>How to play</Text>
-                </Pressable>
-              )}
-            </View>
-          );
-        })}
-      </ScrollView>
+    // Each variant has its own guide on its card; Mini Sudoku follows the general one.
+    <Screen title={variants ? 'Sudoku Variants' : 'Mini Sudoku'} right={variants ? undefined : <HelpButton />}>
+      {variants ? <VariantGrid /> : <ModePicker />}
     </Screen>
   );
 }
@@ -516,14 +484,13 @@ function AlternatePlay({ mode, round, onEnter, onUndo, onRestart, onQuit, quitti
   };
 
   const open = progress.values.filter((value) => value === 0).length;
-  const blanks = puzzle.givens.filter((value) => value === 0).length;
-  const filled = blanks - open;
+  const counter = classic ? `${open} open` : `Puzzle ${round.index + 1} of ${count} · ${open} open`;
   const eligible = selected !== null && puzzle.givens[selected] === 0;
   const highlightDigit = numberFirst && activeDigit ? activeDigit
     : selected === null ? 0 : progress.values[selected];
   const selectDigit = (digit: number) => {
     if (numberFirst) setActiveDigit((active) => active === digit ? 0 : digit);
-    else if (selected !== null) onEnter(selected, digit, notesMode);
+    else if (eligible) onEnter(selected, digit, notesMode);
   };
   const showRestart = () => {
     setRestartOpen(true);
@@ -537,9 +504,10 @@ function AlternatePlay({ mode, round, onEnter, onUndo, onRestart, onQuit, quitti
   return (
     <Screen
       title={title}
+      subtitle={counter}
       right={classic ? (
         <IconButton icon={classic.paused ? 'play-outline' : 'pause-outline'} label={classic.paused ? 'Resume' : 'Pause'}
-          color={colors.accent} disabled={finished || failed || classic.restarting || quitting} onPress={togglePause} />
+          disabled={finished || failed || classic.restarting || quitting} onPress={togglePause} />
       ) : (
         <IconButton icon="refresh-outline" label="Restart puzzle" disabled={finished || !progress.undo.length || quitting} onPress={showRestart} />
       )}>
@@ -561,29 +529,22 @@ function AlternatePlay({ mode, round, onEnter, onUndo, onRestart, onQuit, quitti
           </View>
         )}
         <View style={styles.topRow}>
-          <Text style={styles.counter}>{classic ? `${open} open` : `Puzzle ${round.index + 1} of ${count} · ${open} open`}</Text>
           <Pressable
             onPress={() => setRulesOpen(!rulesOpen)}
             accessibilityRole="button"
+            accessibilityLabel="Rules"
             accessibilityState={{ expanded: rulesOpen }}
             style={({ pressed }) => [styles.rulesButton, pressed && styles.pressed]}>
-            <Ionicons name="information-circle-outline" size={18} color={visual.tint} />
-            <Text style={[styles.rulesLabel, { color: visual.tint }]}>Rules</Text>
+            <Ionicons name="information-circle-outline" size={20} color={colors.text} />
+            <Text style={styles.rulesLabel}>Rules</Text>
           </Pressable>
           {!classic && !finished && (
             <Pressable onPress={onQuit} disabled={quitting} accessibilityRole="button" accessibilityLabel="Quit Game"
               accessibilityState={{ disabled: quitting }} style={({ pressed }) => [styles.rulesButton, (pressed || quitting) && styles.pressed]}>
-              <Ionicons name="exit-outline" size={17} color={colors.warn} />
-              <Text style={[styles.rulesLabel, styles.warning]}>{quitting ? 'Quitting…' : 'Quit Game'}</Text>
+              <Ionicons name="exit-outline" size={20} color={colors.text} />
+              <Text style={styles.rulesLabel}>{quitting ? 'Quitting…' : 'Quit Game'}</Text>
             </Pressable>
           )}
-        </View>
-        <View
-          accessibilityRole="progressbar"
-          accessibilityLabel="Cells filled"
-          accessibilityValue={{ min: 0, max: blanks, now: filled }}
-          style={styles.meter}>
-          <View style={[styles.meterFill, { width: `${100 * filled / blanks}%`, backgroundColor: visual.tint }]} />
         </View>
         {rulesOpen && (
           <Card style={[styles.notice, { backgroundColor: visual.accent }]}>
@@ -604,7 +565,7 @@ function AlternatePlay({ mode, round, onEnter, onUndo, onRestart, onQuit, quitti
         )}
         {classic?.paused && !failed && !finished ? (
           <Card style={[styles.notice, styles.pausedCard]}>
-            <Ionicons name="pause-circle-outline" size={42} color={colors.accent} />
+            <Ionicons name="pause-circle" size={46} color={colors.orange} />
             <Text style={type.heading} accessibilityRole="header">Game paused</Text>
             <Button variant="primary" label="Resume" icon="play" disabled={classic.restarting || quitting} onPress={togglePause} />
             {!restartOpen && (
@@ -669,8 +630,10 @@ function AlternatePlay({ mode, round, onEnter, onUndo, onRestart, onQuit, quitti
               <ToolButton icon="backspace-outline" text="Erase" disabled={locked || !eligible} onPress={() => selected !== null && onEnter(selected, 0, notesMode)} />
               <ToolButton icon="pencil-outline" text="Notes" onPress={() => setNotesMode(!notesMode)} active={notesMode} disabled={locked} />
             </View>
-            <Keypad digitCount={puzzle.size} grid keyHeight={TOUCH} notesMode={notesMode}
-              activeDigit={numberFirst ? activeDigit : 0} disabled={locked || (!eligible && !numberFirst)} onDigit={selectDigit} />
+            <View style={puzzle.size === 9 ? styles.keypad : undefined}>
+              <Keypad digitCount={puzzle.size} grid keyHeight={54} notesMode={notesMode}
+                activeDigit={numberFirst ? activeDigit : 0} disabled={locked} onDigit={selectDigit} />
+            </View>
           </>
         )}
         {onRetrySave && (
@@ -694,7 +657,7 @@ function ToolButton({ icon, text, onPress, active, disabled }: {
   active?: boolean;
   disabled?: boolean;
 }) {
-  const iconColor = disabled ? colors.textFaint : active ? colors.onAccent : active === false ? colors.accent : colors.blue;
+  const iconColor = disabled ? colors.textFaint : active ? colors.onAccent : colors.text;
   const labelColor = disabled ? colors.textFaint : active ? colors.onAccent : colors.text;
   return (
     <Pressable
@@ -707,32 +670,17 @@ function ToolButton({ icon, text, onPress, active, disabled }: {
         styles.tool, active === false && styles.toolWarm, pressed && styles.toolPressed,
         active && styles.toolActive, pressed && active && styles.pressed, disabled && styles.toolDisabled,
       ]}>
-      <Ionicons name={icon} size={19} color={iconColor} />
+      <Ionicons name={icon} size={21} color={iconColor} />
       <Text style={[styles.toolLabel, { color: labelColor }]}>{text}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  picker: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: spacing.lg, gap: spacing.md },
-  pickerIntro: { gap: spacing.xs, paddingVertical: spacing.md },
-  choice: {
-    padding: spacing.md, minHeight: 84, gap: spacing.md, flexDirection: 'row',
-    alignItems: 'center', borderRadius: radius.lg, borderWidth: 1.5, backgroundColor: colors.surface,
-  },
-  choiceMain: { flex: 1, minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  howTo: {
-    width: 66, minHeight: TOUCH + 8, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2,
-    paddingLeft: spacing.sm, borderLeftWidth: 1,
-  },
-  howToLabel: { fontSize: 11, lineHeight: 14, fontWeight: '800', textAlign: 'center' },
-  choiceIcon: { width: 52, height: 52, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center' },
-  choiceText: { flex: 1, gap: spacing.xs },
-  choiceTitle: { fontSize: 18, fontWeight: '800', color: colors.text },
   pressed: { opacity: 0.78 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   missing: { flex: 1, justifyContent: 'center', alignSelf: 'center', width: '100%', maxWidth: 400, padding: spacing.lg, gap: spacing.md },
-  game: { width: '100%', alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
+  game: { width: '100%', alignSelf: 'center', paddingHorizontal: spacing.lg, paddingTop: spacing.xs, paddingBottom: spacing.xl, gap: spacing.sm },
   roundMetrics: { flexDirection: 'row', gap: spacing.sm },
   roundMetric: {
     flex: 1, paddingVertical: spacing.sm, paddingHorizontal: spacing.md, gap: spacing.xs, alignItems: 'center',
@@ -740,25 +688,27 @@ const styles = StyleSheet.create({
   },
   metricValue: { ...type.heading, fontVariant: ['tabular-nums'] },
   warning: { color: colors.warn },
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
-  counter: { ...type.dim, fontWeight: '700', flex: 1 },
-  rulesButton: { minHeight: TOUCH, paddingHorizontal: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  rulesLabel: { fontSize: 13, fontWeight: '800' },
-  meter: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.surfaceHigh, marginTop: -spacing.xs },
-  meterFill: { height: '100%', borderRadius: 2 },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.md, marginBottom: spacing.xs },
+  rulesButton: {
+    minHeight: 44, paddingHorizontal: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
+    borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, backgroundImage: gradients.panel, boxShadow: shadows.card,
+  },
+  rulesLabel: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.text },
   notice: { padding: spacing.md, gap: spacing.sm },
-  failureCard: { borderColor: colors.warn },
+  failureCard: { borderColor: '#F1B7B0' },
   pausedCard: { minHeight: 204, alignItems: 'center', justifyContent: 'center' },
   finished: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center', marginBottom: spacing.xs },
-  toolbar: { flexDirection: 'row', gap: spacing.xs },
+  toolbar: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.xs },
+  // The digit keys sit in a block a little narrower than the board, as on a phone keypad.
+  keypad: { width: '80%', alignSelf: 'center' },
   tool: {
     flex: 1, minHeight: TOUCH, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, alignItems: 'center',
-    justifyContent: 'center', padding: spacing.xs, borderRadius: 12, borderWidth: 1, borderBottomWidth: 2,
+    justifyContent: 'center', padding: spacing.xs, borderRadius: 14, borderWidth: 1, borderBottomWidth: 3,
     ...gameControlSurfaces.tool,
   },
   toolWarm: gameControlSurfaces.toolWarm,
   toolPressed: gameControlSurfaces.toolPressed,
   toolActive: gameControlSurfaces.active,
   toolDisabled: gameControlSurfaces.toolQuiet,
-  toolLabel: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  toolLabel: { fontSize: 16, lineHeight: 20, fontWeight: '600', textAlign: 'center' },
 });

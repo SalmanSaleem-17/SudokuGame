@@ -284,9 +284,9 @@ describe('ad rewards in the app', () => {
   it('unlocks a board theme for good and never selects a locked one', async () => {
     const { app, db, reopen } = await setup();
     app.updateSettings({ boardTheme: 'ocean' });
-    expect(app.appStore.getState().settings.boardTheme).toBe('charcoal');
-    app.updateSettings({ boardTheme: 'light' });
     expect(app.appStore.getState().settings.boardTheme).toBe('light');
+    app.updateSettings({ boardTheme: 'contrast' });
+    expect(app.appStore.getState().settings.boardTheme).toBe('contrast');
 
     expect(await app.watchAdToUnlockTheme('ocean')).toMatchObject({ kind: 'earned', credits: 0 });
     expect(app.appStore.getState()).toMatchObject({ unlockedThemes: ['ocean'], settings: { boardTheme: 'ocean' } });

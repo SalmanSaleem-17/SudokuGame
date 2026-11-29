@@ -49,7 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
   numberFirst: false,
   haptics: true,
   reducedMotion: false,
-  boardTheme: 'charcoal',
+  boardTheme: 'light',
   reminder: false,
   reminderHour: 18,
 };

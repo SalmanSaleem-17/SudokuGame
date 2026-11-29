@@ -2,7 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Keyboard, Pressable, ScrollView, type ScrollViewInstance, Share, StyleSheet, Text, TextInput, View,
+  ActivityIndicator,
+  Alert,
+  Keyboard,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  Share,
+  StyleSheet,
+  TextInput,
+  View,
 } from 'react-native';
 
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -13,8 +22,10 @@ import { appStore, startChallenge } from '../state/app';
 import { formatTime } from '../state/clock';
 import { useStore } from '../state/store';
 import type { Completion } from '../storage/repository';
-import { Button, Card, IconButton, type IconName, Screen } from '../ui/controls';
-import { colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
+import { Pawn } from '../ui/art';
+import { Button, Card, HelpButton, IconButton, type IconName, Screen } from '../ui/controls';
+import { Text } from '../ui/Text';
+import { FONT, colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
 import { useCompletionHistory } from '../ui/useCompletionHistory';
 
 type Preview = { challenge: Challenge; error?: never } | { error: string; challenge?: never };
@@ -143,7 +154,7 @@ export default function ChallengeScreen() {
         : resultToOpen ? 'View result' : 'Play challenge';
 
   return (
-    <Screen title="Challenges">
+    <Screen title="Challenge a Friend" right={<HelpButton topic="challenge" />}>
       <ScrollView
         ref={scroll}
         contentContainerStyle={styles.content}
@@ -176,22 +187,27 @@ export default function ChallengeScreen() {
           </Card>
         )}
 
-        <Card style={styles.panel}>
-          <Heading icon="people-outline" title="Challenge a friend" />
-          <Text style={type.dim}>Choose a puzzle and rules, then share a code to play the same challenge.</Text>
-          <Button
-            label="Create challenge"
-            icon="add"
-            variant={challenge ? 'secondary' : 'primary'}
-            onPress={() => {
-              setActionError('');
-              router.push({ pathname: '/new-game', params: { mode: 'challenge' } });
-            }}
-          />
-        </Card>
+        <View style={styles.invite}>
+          <View style={styles.pawns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Pawn color="blue" size={74} />
+            <Pawn color="orange" size={60} style={styles.pawnBehind} />
+          </View>
+          <View style={styles.inviteCopy}>
+            <Text style={styles.inviteTitle} accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>Challenge a friend</Text>
+            <Text style={styles.inviteText}>Choose a puzzle and rules, then share a code.</Text>
+            <Button
+              label="Create challenge"
+              variant="primary"
+              onPress={() => {
+                setActionError('');
+                router.push({ pathname: '/new-game', params: { mode: 'challenge' } });
+              }}
+            />
+          </View>
+        </View>
 
         <Card style={styles.panel}>
-          <Heading icon="key-outline" title="Enter a code" />
+          <Text style={styles.panelTitle} accessibilityRole="header">Enter a code</Text>
           <TextInput
             accessibilityLabel="Challenge code or message"
             style={[styles.input, inputError ? styles.inputError : undefined]}
@@ -201,29 +217,29 @@ export default function ChallengeScreen() {
             placeholder="Paste the code or full message"
             placeholderTextColor={colors.textFaint}
             onChangeText={(text) => { setInput(text); setInputError(''); }}
-            selectionColor={colors.accentSoft}
+            selectionColor={colors.accentEdge}
             value={input}
           />
           {inputError ? <ErrorText>{inputError}</ErrorText> : null}
-          <Button label="Preview challenge" icon="arrow-forward" onPress={enterCode} />
+          <Button label="Preview challenge" variant="primary" disabled={!input.trim()} onPress={enterCode} />
         </Card>
 
-        <View style={styles.history}>
-          <Text style={type.heading} accessibilityRole="header">Recent results</Text>
+        <Card style={styles.panel}>
+          <Text style={styles.panelTitle} accessibilityRole="header">Recent results</Text>
           {completions === undefined ? (
             <ActivityIndicator color={colors.accent} accessibilityLabel="Loading challenge results" />
           ) : completions === null ? (
             <Text style={type.dim}>Challenge results are unavailable right now.</Text>
           ) : results.length ? (
-            <Card>
+            <View style={styles.results}>
               {results.slice(0, 5).map((result, index) => (
                 <ResultRow key={result.sessionId} result={result} divided={index > 0} onPress={() => showResult(result.sessionId)} />
               ))}
-            </Card>
+            </View>
           ) : (
-            <Text style={type.dim}>Finish a challenge to share and compare your result.</Text>
+            <Text style={styles.empty}>Finish a challenge to share and compare your result.</Text>
           )}
-        </View>
+        </Card>
       </ScrollView>
     </Screen>
   );
@@ -269,6 +285,18 @@ function ResultRow({ result, divided, onPress }: { result: Completion; divided: 
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.lg },
   panel: { gap: spacing.md, padding: spacing.lg },
+  panelTitle: { ...type.heading, fontSize: 23, lineHeight: 28 },
+  invite: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg,
+    borderRadius: radius.lg, backgroundColor: '#D5E2FB', backgroundImage: 'linear-gradient(160deg, #E3ECFD 0%, #C7D7F8 100%)',
+  },
+  pawns: { flexDirection: 'row', alignItems: 'flex-end' },
+  pawnBehind: { marginLeft: -22, marginBottom: 6 },
+  inviteCopy: { flex: 1, gap: spacing.sm },
+  inviteTitle: { fontSize: 24, lineHeight: 29, fontWeight: '700', color: colors.text },
+  inviteText: { fontSize: 16, lineHeight: 21, color: colors.text },
+  results: { marginHorizontal: -spacing.md },
+  empty: { ...type.dim, fontSize: 16, lineHeight: 22, textAlign: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
   preview: { gap: spacing.sm, padding: spacing.lg, borderColor: colors.accentEdge, backgroundImage: gradients.panel },
   previewHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   heading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -279,16 +307,15 @@ const styles = StyleSheet.create({
   headingTitle: { flex: 1 },
   codeBox: {
     padding: spacing.md, gap: spacing.xs, marginVertical: spacing.xs, borderWidth: 1,
-    borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.bg,
+    borderColor: colors.line, borderRadius: radius.md, backgroundColor: '#FFFDF8',
   },
   code: { ...type.body, color: colors.accent, fontWeight: '700', fontVariant: ['tabular-nums'] },
   input: {
-    ...type.body, minHeight: 76, maxHeight: 148, padding: spacing.md, textAlignVertical: 'top', borderWidth: 1,
-    borderRadius: radius.md, borderColor: colors.line, backgroundColor: colors.bg,
+    ...type.body, fontFamily: FONT, minHeight: 56, maxHeight: 148, padding: spacing.md, textAlignVertical: 'top', borderWidth: 1.5,
+    borderRadius: radius.sm, borderColor: colors.lineStrong, backgroundColor: '#FFFDF8',
   },
   inputError: { borderColor: colors.warn },
   error: { ...type.dim, color: colors.warn },
-  history: { gap: spacing.sm },
   resultRow: {
     minHeight: TOUCH + 6, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md,
   },

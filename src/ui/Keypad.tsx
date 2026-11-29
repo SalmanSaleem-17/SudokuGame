@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, gameControlSurfaces, radius } from './theme';
+import { Text } from './Text';
 
 interface KeypadProps {
   /** Placed count per digit. Digits with all copies placed are dimmed. */
@@ -99,32 +100,32 @@ export const Keypad = memo(function Keypad({
 });
 
 const styles = StyleSheet.create({
-  rows: { gap: 4 },
-  row: { flexDirection: 'row', gap: 4 },
+  rows: { gap: 6 },
+  row: { flexDirection: 'row', gap: 6 },
   key: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.md,
     borderWidth: 1,
-    borderBottomWidth: 2,
+    borderBottomWidth: 3,
   },
   keyActivePressed: { opacity: 0.82, transform: [{ translateY: 1 }] },
   keyDisabled: { opacity: 0.6 },
   digit: {
-    fontSize: 27, lineHeight: 30, fontWeight: '800', color: '#FFF9EE',
+    fontSize: 27, lineHeight: 31, fontWeight: '700', color: '#FFFFFF',
     includeFontPadding: false, fontVariant: ['tabular-nums'],
   },
   digitStacked: { fontSize: 23, lineHeight: 25 },
-  digitNotes: { fontSize: 22, lineHeight: 24, color: colors.accent },
-  digitDone: { color: '#A4A19A' },
+  digitNotes: { fontSize: 22, lineHeight: 25, color: '#FFE3A6' },
+  digitDone: { color: '#7E8BB8' },
   digitActive: { color: colors.onAccent },
   count: {
     minWidth: 17, borderRadius: 8, paddingHorizontal: 4, paddingVertical: 1,
-    backgroundColor: '#392E20', color: '#F0D29D', textAlign: 'center',
+    backgroundColor: '#12309A', color: '#FFFFFF', textAlign: 'center',
     fontSize: 11, lineHeight: 13, fontWeight: '700', includeFontPadding: false, fontVariant: ['tabular-nums'],
   },
   countCorner: { position: 'absolute', end: 6, bottom: 5 },
-  countDone: { backgroundColor: '#2C2D2A', color: '#BBC3B1' },
-  countActive: { backgroundColor: '#E3A430', color: colors.onAccent },
+  countDone: { backgroundColor: '#AEBBE6', color: '#3D4C86' },
+  countActive: { backgroundColor: '#B95506', color: colors.onAccent },
 });

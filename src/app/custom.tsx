@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DIFFICULTY_NAMES, gradePuzzle } from '../engine/grader';
 import { findConflicts, serializeGrid } from '../engine/grid';
@@ -11,9 +11,10 @@ import { appStore, startCustom } from '../state/app';
 import { useStore } from '../state/store';
 import { Board } from '../ui/Board';
 import { Keypad } from '../ui/Keypad';
-import { Button, Screen } from '../ui/controls';
+import { Button, HelpButton, Screen } from '../ui/controls';
 import { haptic, useBoardSize } from '../ui/hooks';
 import { colors, spacing, TOUCH, type } from '../ui/theme';
+import { Text } from '../ui/Text';
 
 /** Fewer givens than this can never give a single solution. */
 const MIN_GIVENS = 17;
@@ -107,7 +108,7 @@ export default function CustomPuzzleScreen() {
   };
 
   return (
-    <Screen title="Your Puzzle">
+    <Screen title="Your Puzzle" right={<HelpButton topic="custom" />}>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Text style={[type.dim, { width: boardSize }]}>
           Copy a puzzle from a newspaper or book. Tap a cell, then a digit. You get the same checking and hints as any other game.

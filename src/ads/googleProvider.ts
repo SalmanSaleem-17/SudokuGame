@@ -1,7 +1,8 @@
 /**
- * Google Mobile Ads (AdMob) rewarded ads with UMP consent. The only file that touches
- * react-native-google-mobile-ads. The package is required lazily so the app still runs
- * where the native module is absent, such as Expo Go.
+ * Google Mobile Ads (AdMob) rewarded ads with UMP consent. This file loads
+ * react-native-google-mobile-ads; AdBanner.tsx is the only other file that uses it, through
+ * the loader below. The package is required lazily so the app still runs where the native
+ * module is absent, such as Expo Go.
  */
 import { TurboModuleRegistry } from 'react-native';
 

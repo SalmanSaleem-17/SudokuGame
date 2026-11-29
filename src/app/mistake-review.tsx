@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { getPuzzle } from '../data/pool';
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -18,6 +18,7 @@ import { Button, Card, IconButton, Screen } from '../ui/controls';
 import { useBoardSize } from '../ui/hooks';
 import { colors, gradients, spacing, type } from '../ui/theme';
 import { useCompletionHistory } from '../ui/useCompletionHistory';
+import { Text } from '../ui/Text';
 
 const PAGE_SIZE = 12;
 const emptyBoard = Object.freeze(Array<number>(81).fill(0));

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { techniqueDisplayName } from '../game/drills';
 import { TECHNIQUE_PACKS, logicalFrame, nextGuidePath } from '../game/learning';
@@ -8,6 +8,7 @@ import { type Session, clearIncorrect, incorrectCells } from '../game/session';
 import { mutateSession } from '../state/app';
 import { Button, Card } from './controls';
 import { colors, spacing, type } from './theme';
+import { Text } from './Text';
 
 interface Props {
   session: Session;

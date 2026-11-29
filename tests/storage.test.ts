@@ -109,7 +109,7 @@ describe('first launch', () => {
     const { db, repo, restart } = await setup();
     db.prepare('INSERT INTO kv (key, value) VALUES (?, ?)').run('settings', '{"numberFirst":true}');
     const settings = await repo.loadSettings();
-    expect(settings).toMatchObject({ boardTheme: 'charcoal', numberFirst: true });
+    expect(settings).toMatchObject({ boardTheme: 'light', numberFirst: true });
     await repo.saveSettings({ ...settings, boardTheme: 'light' });
     await Promise.all([
       repo.saveModeProgress('mini-4', { puzzleId: '4-2', moves: [2, 1] }),

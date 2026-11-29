@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { getPuzzle } from '../data/pool';
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -16,10 +16,13 @@ import { formatTime } from '../state/clock';
 import { useStore } from '../state/store';
 import type { Completion } from '../storage/repository';
 import { AdOffer } from '../ui/AdOffer';
+import { Rays, Ribbon, TrophyArt } from '../ui/art';
+import { BannerSlot } from '../ui/BannerSlot';
 import { ChallengeResults, formatChallengeTime } from '../ui/ChallengeResults';
 import { Button, Card, type IconName, Screen } from '../ui/controls';
 import { Motion } from '../ui/Motion';
-import { colors, gradients, spacing, type, useReducedMotion } from '../ui/theme';
+import { Text } from '../ui/Text';
+import { colors, gradients, radius, spacing, type, useReducedMotion } from '../ui/theme';
 
 /**
  * The lesson most relevant to a puzzle, taken from its verified solution path: the
@@ -38,6 +41,9 @@ export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
+  const { width } = useWindowDimensions();
+  // The picture scales with the screen, within limits.
+  const art = Math.round(Math.min(Math.max(Math.min(width, 520) * 0.5, 150), 210));
   const [completion, setCompletion] = useState<Completion | null | undefined>(undefined);
   const lastRewards = useStore(appStore, (s) => s.lastRewards);
 
@@ -72,7 +78,6 @@ export default function ResultsScreen() {
   const isWeekly = completion.slot === 'weekly';
   const isMini = isMiniResult(completion);
   const level = completion.slot === 'level' ? completion.level ?? null : null;
-  const stars = completion.stars ?? 0;
   const rewards = lastRewards?.sessionId === completion.sessionId ? lastRewards : null;
   const credits = rewards?.grants.reduce((sum, grant) => sum + grant.credits, 0) ?? 0;
   const size = PLAY_BOARD_SIZES[completion.difficulty];
@@ -92,6 +97,10 @@ export default function ResultsScreen() {
         : isMini ? `${DIFFICULTY_NAMES[completion.difficulty]} · ${size} × ${size}`
         : `${DIFFICULTY_NAMES[completion.difficulty]} ${challengeScore ? 'challenge' : 'puzzle'}`;
 
+  if (level !== null) {
+    return <LevelCleared completion={completion} level={level} rewards={rewards} lesson={lesson} reducedMotion={reducedMotion} />;
+  }
+
   return (
     <Screen back={false}>
       <ScrollView
@@ -100,54 +109,55 @@ export default function ResultsScreen() {
         keyboardShouldPersistTaps={challengeScore ? 'handled' : 'never'}
         showsVerticalScrollIndicator={false}>
         <Motion reduced={reducedMotion} style={styles.hero}>
-          <View style={styles.medalHalo} accessible={false}>
-            <Motion reduced={reducedMotion} variant="pop" style={styles.medal}>
-              <Ionicons name="trophy-outline" size={40} color={colors.onAccent} />
+          <Ribbon tone="blue">
+            <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {challengeScore ? 'Challenge complete!' : 'Puzzle solved!'}
+            </Text>
+          </Ribbon>
+          <View style={styles.art}>
+            <Rays size={art * 0.16} />
+            <Motion reduced={reducedMotion} variant="pop">
+              <TrophyArt size={art} />
             </Motion>
+            <Rays size={art * 0.16} flip />
           </View>
-          <Text style={styles.title} accessibilityRole="header">
-            {challengeScore ? 'Challenge complete' : level !== null ? 'Level cleared' : 'Puzzle solved'}
-          </Text>
-          <Text style={type.dim}>{subtitle}</Text>
-          {level !== null && (
-            <View style={styles.stars} accessible accessibilityLabel={`${stars} of 3 stars`}>
-              {[1, 2, 3].map((star) => (
-                <Ionicons key={star} name={star <= stars ? 'star' : 'star-outline'} size={30}
-                  color={star <= stars ? colors.accent : colors.lineStrong} />
-              ))}
-            </View>
-          )}
         </Motion>
 
         <Card style={styles.stats}>
-          <Stat
-            label={challengeScore ? 'Active time' : 'Time'}
-            value={challengeScore ? formatChallengeTime(completion.timeMs) : formatTime(completion.timeMs)}
-            icon="time-outline"
-            precise={!!challengeScore}
-          />
-          <View style={styles.divider} />
-          <Stat label="Mistakes" value={String(completion.mistakes)} icon="alert-circle-outline" />
-          {!isMini && (
-            <>
-              <View style={styles.divider} />
-              <Stat label={pack ? 'Guided moves' : 'Hints'} value={String(completion.hints)} icon="bulb-outline" />
-            </>
-          )}
+          <Text style={styles.subtitle} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{subtitle}</Text>
+          <View style={styles.statRows}>
+            <Stat
+              label={challengeScore ? 'Active time' : 'Time'}
+              value={challengeScore ? formatChallengeTime(completion.timeMs) : formatTime(completion.timeMs)}
+              icon="timer-outline"
+            />
+            <Stat label="Mistakes" value={String(completion.mistakes)} icon="warning" divided />
+            {!isMini && <Stat label={pack ? 'Guided moves' : 'Hints'} value={String(completion.hints)} icon="bulb" divided />}
+          </View>
         </Card>
 
         {rewards && (
+          <View style={styles.xp} accessible accessibilityLabel={`${rewards.xp} experience points`}>
+            <Rays size={18} />
+            <View style={styles.xpPill}>
+              <Ionicons name="star" size={24} color="#FDB42F" />
+              <Text style={styles.xpText}>+{rewards.xp} XP</Text>
+            </View>
+            <Rays size={18} flip />
+          </View>
+        )}
+
+        {rewards && rewards.grants.length > 0 && (
           <Card style={styles.rewards}>
             <View style={styles.lessonLabel}>
-              <Ionicons name="gift-outline" size={17} color={colors.accent} />
+              <Ionicons name="gift" size={18} color={colors.orange} />
               <Text style={styles.lessonEyebrow}>REWARDS</Text>
-              <Text style={styles.rewardXp}>+{rewards.xp} XP</Text>
             </View>
             {rewards.grants.map((grant) => (
               <View key={grant.id} style={styles.rewardRow} accessible accessibilityLabel={`${grant.label}, ${grant.credits} hint ${grant.credits === 1 ? 'credit' : 'credits'}`}>
                 <Text style={[type.body, styles.rewardLabel]}>{grant.label}</Text>
                 <Text style={styles.rewardCredits}>+{grant.credits}</Text>
-                <Ionicons name="bulb" size={15} color={colors.accent} />
+                <Ionicons name="bulb" size={16} color={colors.orange} />
               </View>
             ))}
             {credits > 0 && (
@@ -197,89 +207,251 @@ export default function ResultsScreen() {
         )}
 
         <View style={styles.actions}>
-          {level !== null ? (
-            <>
-              {level < LEVEL_COUNT && (
-                <Button
-                  label="Next level"
-                  variant="primary"
-                  icon="play"
-                  onPress={() => {
-                    void openLevel(completion.difficulty, level + 1).then((route) => { if (route) router.replace(route); }, () => undefined);
-                  }}
-                />
-              )}
-              <Button label="Levels" variant={level < LEVEL_COUNT ? 'secondary' : 'primary'} icon="list-outline"
-                onPress={() => router.dismissTo({ pathname: '/levels', params: { difficulty: completion.difficulty } })} />
-            </>
-          ) : isDaily ? (
-            <Button label="Daily calendar" variant="primary" icon="calendar-outline" onPress={() => router.replace('/daily')} />
-          ) : challengeScore ? (
-            <Button label="Challenge a Friend" variant="primary" icon="people-outline" onPress={() => router.dismissTo('/challenge')} />
-          ) : isWeekly ? (
-            <Button label="Weekly Challenge" variant="primary" icon="calendar-outline" onPress={() => router.dismissTo('/weekly')} />
-          ) : pack ? (
-            <Button label="Technique Packs" variant="primary" icon="layers-outline" onPress={() => router.dismissTo({ pathname: '/practice/packs', params: { pack } })} />
-          ) : (
-            <Button label="New Game" variant="primary" icon="add" onPress={() => router.replace('/new-game')} />
+          {isDaily ? (
+                <Button label="Daily calendar" variant="primary" large icon="calendar-outline" onPress={() => router.replace('/daily')} />
+              ) : challengeScore ? (
+                <Button label="Challenge a Friend" variant="primary" large icon="people-outline" onPress={() => router.dismissTo('/challenge')} />
+              ) : isWeekly ? (
+                <Button label="Weekly Challenge" variant="primary" large icon="calendar-outline" onPress={() => router.dismissTo('/weekly')} />
+              ) : pack ? (
+                <Button label="Technique Packs" variant="primary" large icon="layers-outline" onPress={() => router.dismissTo({ pathname: '/practice/packs', params: { pack } })} />
+              ) : (
+            <Button label="New Game" variant="primary" large icon="play" onPress={() => router.replace('/new-game')} />
           )}
-          <Button label="Home" onPress={() => router.dismissTo('/')} />
+          <Button label="Home" icon="home" onPress={() => router.dismissTo('/')} />
         </View>
       </ScrollView>
     </Screen>
   );
 }
 
-function Stat({ label, value, icon, precise }: { label: string; value: string; icon: IconName; precise?: boolean }) {
+type LastRewards = NonNullable<ReturnType<typeof appStore.getState>['lastRewards']>;
+
+interface LevelClearedProps {
+  completion: Completion;
+  level: number;
+  rewards: LastRewards | null;
+  lesson: { technique: DrillTechnique; times: number } | null;
+  reducedMotion: boolean;
+}
+
+/**
+ * The result of a cleared level. Everything fits the upper part of the screen without
+ * scrolling: the trophy takes whatever height the rest leaves. The strip below it holds a
+ * banner ad, or one of the game's own modes when no ad can be shown.
+ */
+function LevelCleared({ completion, level, rewards, lesson, reducedMotion }: LevelClearedProps) {
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  // Height left for the trophy, known once the screen has been laid out.
+  const [room, setRoom] = useState<number | null>(null);
+  const art = room === null ? 0 : Math.round(Math.max(64, Math.min(room, Math.min(width, 520) * 0.6, 236)));
+  const stars = completion.stars ?? 0;
+  const isMini = isMiniResult(completion);
+  const size = PLAY_BOARD_SIZES[completion.difficulty];
+  const credits = rewards?.grants.reduce((sum, grant) => sum + grant.credits, 0) ?? 0;
+  const paid = rewards?.doubled ? credits * 2 : credits;
+  const reviewCount = completion.mistakeReview?.length ?? 0;
+  const last = level >= LEVEL_COUNT;
+
   return (
-    <View style={[styles.stat, precise && styles.preciseStat]} accessible accessibilityLabel={`${label} ${value}`}>
-      <Ionicons name={icon} size={20} color={colors.blue} />
-      <Text style={[styles.statValue, precise && styles.preciseValue]}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
+    <Screen back={false}>
+      <View style={styles.cleared}>
+      {/* It only scrolls if very large text or a very short screen leaves no other way to show everything. */}
+      <ScrollView style={styles.clearedScroll} contentContainerStyle={styles.clearedContent} bounces={false} overScrollMode="never" showsVerticalScrollIndicator={false}>
+        <Motion reduced={reducedMotion} style={styles.clearedHero}>
+          <Ribbon tone="blue">
+            <Text style={styles.clearedTitle} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Level Cleared!</Text>
+          </Ribbon>
+          <View style={styles.trophy} accessible accessibilityLabel={`${stars} of 3 stars`} onLayout={(event) => setRoom(event.nativeEvent.layout.height)}>
+            {art > 0 && (
+              <>
+                <Rays size={art * 0.16} />
+                <Motion reduced={reducedMotion} variant="pop">
+                  <TrophyArt size={art} stars={stars} />
+                </Motion>
+                <Rays size={art * 0.16} flip />
+              </>
+            )}
+          </View>
+        </Motion>
+
+        <Text style={styles.clearedSubtitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+          Level {level} · {DIFFICULTY_NAMES[completion.difficulty]}{isMini ? ` · ${size} × ${size}` : ''}
+        </Text>
+
+        <View style={styles.tiles}>
+          <Tile label="Time" value={formatTime(completion.timeMs)} icon="timer-outline" />
+          <Tile label="Mistakes" value={String(completion.mistakes)} icon="warning" />
+          {!isMini && <Tile label="Hints" value={String(completion.hints)} icon="bulb" />}
+        </View>
+
+        {rewards && (
+          <View style={styles.pills}>
+            <View style={styles.pill} accessible accessibilityLabel={`${rewards.xp} experience points`}>
+              <Ionicons name="star" size={18} color="#FDB42F" />
+              <Text style={styles.pillText}>+{rewards.xp} XP</Text>
+            </View>
+            {credits > 0 && (
+              <View
+                style={styles.pill}
+                accessible
+                accessibilityLiveRegion="polite"
+                accessibilityLabel={`${rewards.grants.map((grant) => grant.label).join(', ')}: ${paid} hint ${paid === 1 ? 'credit' : 'credits'} added${rewards.doubled ? ', doubled' : ''}`}>
+                <Ionicons name="bulb" size={18} color={colors.orange} />
+                <Text style={styles.pillText}>+{paid} {paid === 1 ? 'credit' : 'credits'}</Text>
+              </View>
+            )}
+          </View>
+        )}
+        {rewards && credits > 0 && !rewards.doubled && (
+          <AdOffer
+            label={`Watch ad: +${credits} more`}
+            detail="Doubles the hint credits from this level"
+            lost="the credits were not doubled"
+            onWatch={() => watchAdToDoubleRewards(completion.sessionId)}
+            style={styles.compact}
+          />
+        )}
+
+        {(reviewCount > 0 || lesson) && (
+          <View style={styles.pair}>
+            {reviewCount > 0 && (
+              <Shortcut label="Review mistakes" icon="search-outline"
+                onPress={() => router.push({ pathname: '/mistake-review', params: { id: completion.sessionId } })} />
+            )}
+            {lesson && (
+              <Shortcut label={`Practice ${DRILL_INFO[lesson.technique].title}`} icon="school-outline"
+                onPress={() => router.push({ pathname: '/practice/[technique]', params: { technique: lesson.technique } })} />
+            )}
+          </View>
+        )}
+
+        <View style={styles.clearedActions}>
+          {!last && (
+            <Button
+              label="Next level"
+              variant="primary"
+              large
+              icon="play"
+              style={styles.next}
+              onPress={() => {
+                void openLevel(completion.difficulty, level + 1).then((route) => { if (route) router.replace(route); }, () => undefined);
+              }}
+            />
+          )}
+          <View style={styles.pair}>
+            <Button label="Levels" icon="list" variant={last ? 'primary' : 'secondary'} style={[styles.half, styles.compact]}
+              onPress={() => router.dismissTo({ pathname: '/levels', params: { difficulty: completion.difficulty } })} />
+            <Button label="Home" icon="home" style={[styles.half, styles.compact]} onPress={() => router.dismissTo('/')} />
+          </View>
+        </View>
+      </ScrollView>
+      </View>
+      <View style={styles.banner}>
+        <BannerSlot />
+      </View>
+    </Screen>
+  );
+}
+
+/** One figure of a cleared level, in a row of two or three. */
+function Tile({ label, value, icon }: { label: string; value: string; icon: IconName }) {
+  return (
+    <View style={styles.tile} accessible accessibilityLabel={`${label} ${value}`}>
+      <View style={styles.tileFigure}>
+        <Ionicons name={icon} size={18} color={colors.orange} />
+        <Text style={styles.tileValue} numberOfLines={1}>{value}</Text>
+      </View>
+      <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
+    </View>
+  );
+}
+
+/** A small secondary link of a cleared level, in a row of one or two. */
+function Shortcut({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+      style={({ pressed }) => [styles.shortcut, pressed && styles.shortcutPressed]}>
+      <Ionicons name={icon} size={17} color={colors.accent} />
+      <Text style={styles.shortcutLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Stat({ label, value, icon, divided }: { label: string; value: string; icon: IconName; divided?: boolean }) {
+  return (
+    <View style={[styles.stat, divided && styles.statDivided]} accessible accessibilityLabel={`${label} ${value}`}>
+      <Ionicons name={icon} size={24} color={colors.orange} />
+      <Text style={styles.statLabel} numberOfLines={1}>{label}</Text>
+      <Text style={styles.statValue} numberOfLines={1}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl, gap: spacing.lg, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  hero: { alignItems: 'center', gap: spacing.xs },
-  title: { ...type.title, fontSize: 32, textAlign: 'center' },
-  medalHalo: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderColor: colors.accentEdge,
-    borderWidth: 1,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
+  content: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.lg, maxWidth: 520, width: '100%', alignSelf: 'center' },
+  hero: { alignItems: 'center', gap: spacing.sm },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
+  art: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  stats: { padding: spacing.lg, gap: spacing.md },
+  subtitle: { fontSize: 23, lineHeight: 28, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  statRows: { borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFDF8', paddingHorizontal: spacing.lg },
+  stat: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  statDivided: { borderTopWidth: 1, borderTopColor: colors.line },
+  statLabel: { flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '500', color: colors.text },
+  statValue: { fontSize: 22, lineHeight: 27, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  xp: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  xpPill: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
+    borderRadius: 18, backgroundColor: '#FFD9A4', backgroundImage: gradients.amber, borderWidth: 1.5, borderColor: '#F6CE96',
   },
-  medal: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: colors.accent,
-    backgroundImage: gradients.gold,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stats: { flexDirection: 'row', paddingVertical: spacing.lg, backgroundImage: gradients.panel },
-  stat: { flex: 1, alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
-  preciseStat: { flex: 1.25 },
-  statValue: { fontSize: 21, fontWeight: '700', color: colors.text, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  preciseValue: { fontSize: 17 },
-  statLabel: { ...type.dim, textAlign: 'center' },
-  divider: { width: 1, backgroundColor: colors.line },
-  stars: { flexDirection: 'row', gap: spacing.xs, marginTop: spacing.xs },
-  rewards: { padding: spacing.lg, gap: spacing.sm, borderColor: colors.accentEdge, backgroundImage: gradients.panel },
-  rewardXp: { ...type.label, color: colors.accent },
+  xpText: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: colors.orangeDeep },
+  rewards: { padding: spacing.lg, gap: spacing.sm },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   rewardLabel: { flex: 1 },
-  rewardCredits: { fontSize: 16, fontWeight: '800', color: colors.accent, fontVariant: ['tabular-nums'] },
+  rewardCredits: { fontSize: 17, fontWeight: '700', color: colors.orangeDeep, fontVariant: ['tabular-nums'] },
   lesson: { padding: spacing.lg, gap: spacing.sm },
   lessonLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   lessonEyebrow: { ...type.label, flex: 1 },
   actions: { gap: spacing.md },
+  pair: { flexDirection: 'row', gap: spacing.md },
+  half: { flex: 1 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg, padding: spacing.xl },
+
+  // A cleared level: the result takes 85 parts of the height, the banner strip 15.
+  cleared: { flex: 85 },
+  clearedScroll: { flex: 1 },
+  clearedContent: {
+    flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center',
+    paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 10,
+  },
+  banner: { flex: 15, minHeight: 76 },
+  clearedHero: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  clearedTitle: { fontSize: 26, lineHeight: 31, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
+  trophy: { flex: 1, minHeight: 64, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  clearedSubtitle: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
+  tile: {
+    flex: 1, alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.xs,
+    borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFDF8',
+  },
+  tileFigure: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  tileValue: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
+  tileLabel: { fontSize: 13, lineHeight: 17, fontWeight: '500', color: colors.textDim },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  pill: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg, paddingVertical: 6,
+    borderRadius: 16, backgroundColor: '#FFD9A4', backgroundImage: gradients.amber, borderWidth: 1.5, borderColor: '#F6CE96',
+  },
+  pillText: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.orangeDeep },
+  shortcut: {
+    flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.sm,
+    borderRadius: 14, borderWidth: 1.5, borderColor: colors.accentEdge, backgroundColor: '#FFFDF8',
+  },
+  shortcutPressed: { opacity: 0.75 },
+  shortcutLabel: { flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.accent },
+  clearedActions: { gap: 10 },
+  next: { minHeight: 58 },
+  compact: { minHeight: 48 },
 });

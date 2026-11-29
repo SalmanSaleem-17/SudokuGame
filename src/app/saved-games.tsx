@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { listPlayNowSaves, type SavedGame } from '../game/savedGames';
 import { appStore, quitMiniClassic, quitSession } from '../state/app';
 import { useStore } from '../state/store';
 import { Button, Card, IconButton, Screen } from '../ui/controls';
 import { colors, gradients, radius, spacing, type } from '../ui/theme';
+import { Text } from '../ui/Text';
 
 export default function SavedGamesScreen() {
   const router = useRouter();

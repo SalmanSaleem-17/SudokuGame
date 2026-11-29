@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 
 import { DIFFICULTY_NAMES } from '../engine/grader';
 import { findConflicts } from '../engine/grid';
@@ -41,6 +41,7 @@ import { confirmQuitGame } from '../ui/confirmQuitGame';
 import { Button, IconName, Screen } from '../ui/controls';
 import { haptic, useAppActive, useBoardSize, useClockLabel, useScreenFocused } from '../ui/hooks';
 import { TOUCH, colors, gameControlSurfaces, gradients, radius, spacing, type, useReducedMotion } from '../ui/theme';
+import { Text } from '../ui/Text';
 
 /** Header, status, keypad, tools, frame, and vertical spacing. */
 const TOOL_HEIGHT = 58;
@@ -48,7 +49,7 @@ const CHROME_HEIGHT = 58 + TOUCH + (TOUCH * 3 + 8) + TOOL_HEIGHT + 42;
 const MODE_HUBS = {
   classic: { path: '/', label: 'Home' },
   daily: { path: '/daily', label: 'Daily Puzzle' },
-  challenge: { path: '/challenge', label: 'Challenges' },
+  challenge: { path: '/challenge', label: 'Challenge a Friend' },
   weekly: { path: '/weekly', label: 'Weekly challenge' },
   technique: { path: '/practice/packs', label: 'Technique packs' },
   level: { path: '/levels', label: 'Levels' },
@@ -682,7 +683,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     backgroundImage: gradients.panel,
     borderWidth: 1,
-    borderColor: '#AD8542',
+    borderColor: colors.line,
     borderRadius: 24,
   },
   statusLabel: { fontSize: 11, fontWeight: '700' },
@@ -714,7 +715,8 @@ const styles = StyleSheet.create({
     ...gameControlSurfaces.tool,
     flexGrow: 1,
     flexBasis: 0,
-    minWidth: TOUCH,
+    // Five tools fit side by side even on the smallest board.
+    minWidth: 44,
     minHeight: TOOL_HEIGHT,
     alignItems: 'center',
     justifyContent: 'center',
@@ -746,8 +748,8 @@ const styles = StyleSheet.create({
   tintDotActive: { borderColor: colors.text },
   activePressed: { opacity: 0.85 },
   toolLabel: { fontSize: 11, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
-  toolBadge: { maxWidth: '100%', paddingHorizontal: spacing.xs, paddingVertical: 1, borderRadius: 6, backgroundColor: '#231A10' },
-  toolBadgeActive: { backgroundColor: 'rgba(32, 20, 5, 0.15)' },
+  toolBadge: { maxWidth: '100%', paddingHorizontal: spacing.xs, paddingVertical: 1, borderRadius: 6, backgroundColor: '#E9DCC6' },
+  toolBadgeActive: { backgroundColor: 'rgba(255, 255, 255, 0.28)' },
   toolBadgeQuiet: { backgroundColor: colors.bg },
   toolBadgeText: { fontSize: 9, fontWeight: '700', textAlign: 'center', includeFontPadding: false, fontVariant: ['tabular-nums'] },
   counterBadge: {

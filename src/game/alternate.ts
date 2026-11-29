@@ -28,6 +28,31 @@ export const ALTERNATE_MODES = {
     description: 'Follow the outlines of nine differently shaped regions.',
     rules: 'Use 1–9 once in every row, column, and outlined region.',
   },
+  thermo: {
+    name: 'Thermo Sudoku',
+    description: 'Digits climb along each thermometer.',
+    rules: 'Use 1–9 once in every row, column, and box. Along each thermometer, digits get larger from the round bulb to the tip.',
+  },
+  arrow: {
+    name: 'Arrow Sudoku',
+    description: 'Add up each arrow to find its circle.',
+    rules: 'Use 1–9 once in every row, column, and box. The digits along each arrow add up to the digit in its circle. Digits may repeat along an arrow when the row, column and box allow it.',
+  },
+  kropki: {
+    name: 'Kropki Sudoku',
+    description: 'Dots tell you how two neighbours relate.',
+    rules: 'Use 1–9 once in every row, column, and box. A white dot joins two digits that differ by 1. A black dot joins two digits where one is double the other. An edge without a dot tells you nothing.',
+  },
+  'anti-knight': {
+    name: 'Anti-Knight Sudoku',
+    description: 'A chess knight’s move away must differ.',
+    rules: 'Use 1–9 once in every row, column, and box. Two cells a chess knight’s move apart, two steps one way and one step sideways, cannot hold the same digit.',
+  },
+  sandwich: {
+    name: 'Sandwich Sudoku',
+    description: 'Outside clues total what lies between 1 and 9.',
+    rules: 'Use 1–9 once in every row, column, and box. Each number outside the grid is the total of the digits between the 1 and the 9 in that row or column.',
+  },
 } satisfies Record<AlternateMode, { name: string; description: string; rules: string }>;
 
 export function isAlternateMode(value: unknown): value is AlternateMode {

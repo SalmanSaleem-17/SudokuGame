@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { PUZZLES } from '../../data/pool';
 import { DIFFICULTY_NAMES } from '../../engine/grader';
@@ -19,6 +19,7 @@ import { Button, Card, type IconName, Screen } from '../../ui/controls';
 import { useBoardSize } from '../../ui/hooks';
 import { colors, gradients, radius, spacing, type } from '../../ui/theme';
 import { useCompletionHistory } from '../../ui/useCompletionHistory';
+import { Text } from '../../ui/Text';
 
 const icons: Record<TechniquePackId, IconName> = { pairs: 'copy-outline', triples: 'layers-outline', 'x-wing': 'scan-outline' };
 const emptyErrors = new Set<number>();

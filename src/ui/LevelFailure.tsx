@@ -1,4 +1,4 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import type { ContinueOffer } from '../game/continue';
 import { appStore } from '../state/app';
@@ -6,6 +6,7 @@ import { useStore } from '../state/store';
 import { ContinueWithAd } from './AdOffer';
 import { Button } from './controls';
 import { colors, type } from './theme';
+import { Text } from './Text';
 
 interface LevelFailureProps {
   /** The level attempt that ended, on either board size. */

@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useMemo } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { achievementsFor, isEarned, type Achievement } from '../game/achievements';
 import { playerLevel } from '../game/rewards';
@@ -9,6 +9,7 @@ import { useStore } from '../state/store';
 import { Card, type IconName, Screen } from '../ui/controls';
 import { colors, gradients, radius, spacing, type } from '../ui/theme';
 import { useCompletionHistory } from '../ui/useCompletionHistory';
+import { Text } from '../ui/Text';
 
 export default function AchievementsScreen() {
   const completions = useCompletionHistory();

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import {
   DEFAULT_SPEED_OPTIONS, EMPTY_SPEED_PROGRESS, SPEED_EXTENSION_MS, SPEED_PROGRESS_KEY, canExtendSpeedRound, createSpeedClock,
@@ -14,14 +14,16 @@ import { appStore, loadModeProgress, saveModeProgress, watchAdForModeProgress } 
 import { formatTime } from '../state/clock';
 import { useStore } from '../state/store';
 import { AdOffer } from '../ui/AdOffer';
+import { Pawn, Rays, Stopwatch, Tile } from '../ui/art';
 import { Board } from '../ui/Board';
 import { AlternateBoard } from '../ui/AlternateBoard';
 import { confirmQuitGame } from '../ui/confirmQuitGame';
 import { Keypad } from '../ui/Keypad';
-import { Button, Card, IconButton, Screen } from '../ui/controls';
+import { Button, Card, HEADER_BUTTON, HEADER_PAIR_WIDTH, HeaderActions, HelpButton, IconButton, Screen } from '../ui/controls';
 import { haptic, useAppActive, useBoardSize, useScreenFocused } from '../ui/hooks';
 import { SpeedOptionsPicker } from '../ui/SpeedOptionsPicker';
-import { colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
+import { colors, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
+import { Text } from '../ui/Text';
 
 const EMPTY_NOTES: readonly number[] = new Array(81).fill(0);
 const NO_ERRORS: ReadonlySet<number> = new Set<number>();
@@ -46,6 +48,9 @@ export default function SpeedRoundScreen() {
   const [feedback, setFeedback] = useState('Tap an empty square, then a digit');
   const selectedCell = useRef<number | null>(null);
   const boardSize = useBoardSize(342, 16);
+  const { width } = useWindowDimensions();
+  // The picture scales with the screen, within limits.
+  const art = Math.round(Math.min(Math.max(Math.min(width, 592) * 0.34, 104), 150));
   const appActive = useAppActive();
   const focused = useScreenFocused();
   const adIdle = useStore(appStore, (s) => s.reward.phase === 'idle');
@@ -208,9 +213,12 @@ export default function SpeedRoundScreen() {
   };
 
   return (
-    <Screen title="Speed Round" right={
-      <IconButton icon="stats-chart-outline" label="Speed Round Statistics" onPress={openStatistics} disabled={loadStatus !== 'ready' || quitting} />
-    }>
+    <Screen title="Speed Round" sideWidth={HEADER_PAIR_WIDTH} right={(
+      <HeaderActions>
+        <HelpButton topic="speed-round" size={HEADER_BUTTON} disabled={quitting} />
+        <IconButton icon="stats-chart" label="Speed Round Statistics" size={HEADER_BUTTON} onPress={openStatistics} disabled={loadStatus !== 'ready' || quitting} />
+      </HeaderActions>
+    )}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {loadStatus === 'loading' ? (
           <Text style={type.dim} accessibilityLiveRegion="polite">Loading your best score…</Text>
@@ -259,42 +267,44 @@ export default function SpeedRoundScreen() {
           </View>
         ) : (
           <>
-            <Card style={styles.hero}>
-              <View style={styles.heroHeading}>
-                <View style={styles.heroCopy}>
-                  <Text style={type.title} accessibilityRole="header">
-                    {round ? (round.score > round.bestBefore ? 'New personal best!' : 'Time’s up') : 'Beat the clock'}
-                  </Text>
-                  {round && <Text style={type.dim}>{describeFormat(round.format)}</Text>}
-                </View>
-                <View style={styles.emblem} accessible={false}>
-                  <Ionicons name={round ? 'trophy-outline' : 'flash-outline'} size={32} color={colors.accent} />
-                </View>
-              </View>
-              {round ? (
+            <View style={styles.art} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Pawn color="blue" size={art * 0.5} style={styles.artLow} />
+              <Rays size={art * 0.2} />
+              <Stopwatch size={art} />
+              <Tile digit={9} size={art * 0.34} rotate={12} style={styles.artLow} />
+            </View>
+            <View style={styles.banner}>
+              <Text style={styles.bannerText} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                {round ? (round.score > round.bestBefore ? 'New personal best!' : 'Time’s up') : 'Beat the clock'}
+              </Text>
+            </View>
+            {round ? (
+              <Card style={styles.result}>
+                <Text style={styles.format}>{describeFormat(round.format)}</Text>
                 <View style={styles.stats}>
                   <View style={styles.stat}><Text style={type.label}>Correct</Text><Text style={styles.number}>{round.score}</Text></View>
                   <View style={styles.stat}><Text style={type.label}>Mistakes</Text><Text style={styles.number}>{round.mistakes}</Text></View>
                   <View style={styles.stat}><Text style={type.label}>Best</Text><Text style={styles.number}>{Math.max(round.bestBefore, round.score)}</Text></View>
                 </View>
-              ) : (
-                <>
-                  <Text style={type.body}>Fill as many empty squares as you can. Each correct digit adds one point.</Text>
-                  <Text style={type.dim}>The clock keeps running if you leave the screen.</Text>
-                </>
-              )}
-              {canExtendSpeedRound(round) && (
-                <AdOffer
-                  label={`Watch ad: +${SPEED_EXTENSION_MS / 1000} seconds`}
-                  detail="Keep this round going · once per round"
-                  lost="no time was added"
-                  onWatch={extend}
-                />
-              )}
-            </Card>
+                {canExtendSpeedRound(round) && (
+                  <AdOffer
+                    label={`Watch ad: +${SPEED_EXTENSION_MS / 1000} seconds`}
+                    detail="Keep this round going · once per round"
+                    lost="no time was added"
+                    onWatch={extend}
+                  />
+                )}
+              </Card>
+            ) : (
+              <View style={styles.pitch}>
+                <Rays size={20} />
+                <Text style={styles.pitchText}>Correct digits earn a point and the timer keeps running.</Text>
+                <Rays size={20} flip />
+              </View>
+            )}
             <SpeedOptionsPicker options={options} onChange={setOptions} />
-            <Button label="Start round" icon="play" variant="primary" onPress={start} />
-            <Button label="Statistics" icon="stats-chart-outline" onPress={openStatistics} />
+            <Button label="Start round" icon="play" variant="primary" large onPress={start} />
+            <Button label="Statistics" icon="stats-chart" onPress={openStatistics} style={styles.statistics} />
           </>
         )}
         {saveError ? (
@@ -316,18 +326,23 @@ function describeFormat(format: SpeedFormat): string {
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: 592, alignSelf: 'center', padding: spacing.lg, paddingBottom: spacing.xl, gap: spacing.md },
   game: { alignSelf: 'center', gap: spacing.sm },
-  hero: { padding: spacing.lg, gap: spacing.lg, borderColor: colors.accentEdge, backgroundImage: gradients.panel },
-  heroHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  heroCopy: { flex: 1, gap: spacing.xs },
+  hero: { padding: spacing.lg, gap: spacing.lg },
+  art: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.sm },
+  artLow: { marginBottom: spacing.xs },
+  banner: {
+    alignSelf: 'center', maxWidth: '100%', marginTop: -spacing.lg, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
+    borderRadius: 30, borderWidth: 3, borderColor: colors.orange, backgroundColor: '#FFF6E8', boxShadow: shadows.card,
+  },
+  bannerText: { fontSize: 30, lineHeight: 36, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  pitch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  pitchText: { flexShrink: 1, fontSize: 16, lineHeight: 21, fontWeight: '500', color: colors.text, textAlign: 'center' },
+  result: { padding: spacing.lg, gap: spacing.md },
+  statistics: { alignSelf: 'center', minWidth: '62%' },
   roundHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  format: { ...type.label, flex: 1, color: colors.accent },
+  format: { ...type.label, flexShrink: 1, color: colors.accent, textAlign: 'center' },
   quitAction: { minHeight: TOUCH, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.xs },
   quitLabel: { ...type.dim, color: colors.warn, fontWeight: '700' },
   quitPressed: { opacity: 0.6 },
-  emblem: {
-    width: 60, height: 60, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accentSoft, borderColor: colors.accentEdge, borderWidth: 1,
-  },
   stats: { flexDirection: 'row', gap: spacing.sm },
   stat: {
     flex: 1, minHeight: 54, gap: spacing.xs, alignItems: 'center', justifyContent: 'center', padding: spacing.xs,

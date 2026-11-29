@@ -6,7 +6,10 @@ import drills from '../src/data/drills.json';
 import { DRILL_TECHNIQUES, DrillRecord } from '../src/engine/pool';
 import { buildDrill } from '../src/game/drills';
 
-const KEYS = ['ADS_MODE', 'ADMOB_ANDROID_APP_ID', 'ADMOB_REWARDED_UNIT_ANDROID', 'ADMOB_IOS_APP_ID', 'ADMOB_REWARDED_UNIT_IOS', 'ADS_DEV_MOCK'];
+const KEYS = [
+  'ADS_MODE', 'ADMOB_ANDROID_APP_ID', 'ADMOB_REWARDED_UNIT_ANDROID', 'ADMOB_IOS_APP_ID', 'ADMOB_REWARDED_UNIT_IOS',
+  'ADMOB_BANNER_UNIT_ANDROID', 'ADMOB_BANNER_UNIT_IOS', 'ADS_DEV_MOCK',
+];
 const saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
 
 function resolve(env: Record<string, string>) {
@@ -31,6 +34,7 @@ describe('ad configuration', () => {
     const ads = config.extra?.ads;
     expect(ads.mode).toBe('test');
     expect(ads.rewardedUnitId.android).toBe('ca-app-pub-3940256099942544/5224354917');
+    expect(ads.bannerUnitId).toEqual({ android: 'ca-app-pub-3940256099942544/9214589741', ios: 'ca-app-pub-3940256099942544/2435281174' });
     expect(adsPlugin(config)[1].androidAppId).toBe('ca-app-pub-3940256099942544~3347511713');
   });
 
@@ -70,6 +74,20 @@ describe('ad configuration', () => {
     expect(adsPlugin(config)[1].androidAppId).toBe('ca-app-pub-1234567890123456~1234567890');
     expect(config.extra?.ads.rewardedUnitId).toEqual({ android: 'ca-app-pub-1234567890123456/9876543210', ios: null });
     expect(config.extra?.ads.mode).toBe('production');
+    // No banner unit was given, so the production build has no banner.
+    expect(config.extra?.ads.bannerUnitId).toEqual({ android: null, ios: null });
+  });
+
+  it('takes an optional banner unit in production and refuses a test or malformed one', () => {
+    const production = {
+      ADS_MODE: 'production',
+      ADMOB_ANDROID_APP_ID: 'ca-app-pub-1234567890123456~1234567890',
+      ADMOB_REWARDED_UNIT_ANDROID: 'ca-app-pub-1234567890123456/9876543210',
+    };
+    const config = resolve({ ...production, ADMOB_BANNER_UNIT_ANDROID: 'ca-app-pub-1234567890123456/5555555555' });
+    expect(config.extra?.ads.bannerUnitId).toEqual({ android: 'ca-app-pub-1234567890123456/5555555555', ios: null });
+    expect(() => resolve({ ...production, ADMOB_BANNER_UNIT_ANDROID: 'ca-app-pub-3940256099942544/9214589741' })).toThrow(/Google test ID/);
+    expect(() => resolve({ ...production, ADMOB_BANNER_UNIT_ANDROID: 'banner' })).toThrow(/not a valid AdMob ID/);
   });
 });
 

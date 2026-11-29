@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DIFFICULTIES, DIFFICULTY_NAMES, type Difficulty } from '../engine/grader';
 import {
@@ -12,15 +12,10 @@ import { miniModeForDifficulty } from '../game/playFormat';
 import { getSessionFailure } from '../game/session';
 import { appStore, openLevel } from '../state/app';
 import { useStore } from '../state/store';
-import { Button, Card, Screen, type IconName } from '../ui/controls';
-import { colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
-
-const TRACKS: Record<Difficulty, { icon: IconName; tint: string }> = {
-  easy: { icon: 'leaf', tint: colors.good },
-  medium: { icon: 'star', tint: colors.textDim },
-  hard: { icon: 'diamond', tint: colors.blue },
-  expert: { icon: 'ribbon', tint: colors.text },
-};
+import { PuzzleBlock } from '../ui/art';
+import { Button, Chip, HelpButton, Screen, type IconName } from '../ui/controls';
+import { Text } from '../ui/Text';
+import { colors, gradients, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
 
 const isDifficulty = (value: unknown): value is Difficulty => DIFFICULTIES.some((difficulty) => difficulty === value);
 
@@ -52,6 +47,7 @@ export default function LevelsScreen() {
   const size = LEVEL_BOARD_SIZES[difficulty];
   const resuming = inProgress?.difficulty === difficulty && inProgress.number === number;
   const reward = number % LEVEL_REWARD_INTERVAL === 0 && stars[number - 1] === 0;
+  const cleared = stars.filter((earned) => earned > 0).length;
 
   const play = () => {
     if (starting) return;
@@ -69,48 +65,36 @@ export default function LevelsScreen() {
   };
 
   return (
-    <Screen title="Levels">
+    <Screen titleContent={<PuzzleBlock size={104} />} right={<HelpButton topic="levels" />}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <Text style={styles.title} accessibilityRole="header">Levels</Text>
+
         <View style={styles.tracks} accessibilityRole="radiogroup" accessibilityLabel="Difficulty">
-          {DIFFICULTIES.map((track) => {
-            const selected = track === difficulty;
-            const earned = totalStars(levelStars[track]);
-            return (
-              <Pressable
-                key={track}
-                accessibilityRole="radio"
-                accessibilityLabel={`${DIFFICULTY_NAMES[track]}, ${earned} of ${LEVEL_COUNT * 3} stars`}
-                accessibilityState={{ checked: selected }}
-                onPress={() => setDifficulty(track)}
-                style={({ pressed }) => [styles.track, selected && styles.trackSelected, pressed && styles.pressed]}>
-                <Ionicons name={TRACKS[track].icon} size={22} color={selected ? colors.accent : TRACKS[track].tint} />
-                <Text style={[styles.trackLabel, selected && styles.trackLabelSelected]}>{DIFFICULTY_NAMES[track]}</Text>
-                <Text style={styles.trackStars}>★ {earned}</Text>
-              </Pressable>
-            );
-          })}
+          {DIFFICULTIES.map((track) => (
+            <Chip
+              key={track}
+              label={DIFFICULTY_NAMES[track]}
+              selected={track === difficulty}
+              accessibilityLabel={`${DIFFICULTY_NAMES[track]}, ${totalStars(levelStars[track])} of ${LEVEL_COUNT * 3} stars`}
+              onPress={() => setDifficulty(track)}
+              style={styles.track}
+            />
+          ))}
         </View>
 
-        <Card style={styles.summary}>
-          <View style={styles.summaryIcon}>
-            <Ionicons name="trending-up" size={26} color={colors.onAccent} />
+        <View style={styles.progress} accessible accessibilityLabel={`${cleared} of ${LEVEL_COUNT} ${DIFFICULTY_NAMES[difficulty]} levels cleared`}>
+          <Text style={styles.progressText} numberOfLines={1}>{cleared} of {LEVEL_COUNT} cleared</Text>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${Math.max(cleared > 0 ? 6 : 0, (cleared / LEVEL_COUNT) * 100)}%` }]} />
           </View>
-          <View style={styles.summaryText}>
-            <Text style={type.heading} accessibilityRole="header">
-              {stars.filter((earned) => earned > 0).length} of {LEVEL_COUNT} cleared
-            </Text>
-            <Text style={type.dim}>
-              {DIFFICULTY_NAMES[difficulty]} levels are played on a {size} × {size} board. Solve faster for more stars.
-            </Text>
-          </View>
-        </Card>
+          <Text style={styles.progressCount}>{cleared} / {LEVEL_COUNT}</Text>
+        </View>
 
         <View style={styles.grid}>
           {stars.map((earned, index) => {
             const level = index + 1;
             const unlocked = isLevelUnlocked(stars, level);
             const selected = level === number;
-            const current = unlocked && earned === 0;
             const status = !unlocked ? 'locked' : earned > 0 ? `${earned} of 3 stars` : 'not cleared yet';
             return (
               <Pressable
@@ -120,53 +104,45 @@ export default function LevelsScreen() {
                 accessibilityLabel={`Level ${level}, ${status}`}
                 accessibilityState={{ checked: selected, disabled: !unlocked }}
                 onPress={() => setPicked({ difficulty, number: level })}
-                style={({ pressed }) => [
-                  styles.tile,
-                  current && styles.tileCurrent,
-                  selected && styles.tileSelected,
-                  !unlocked && styles.tileLocked,
-                  pressed && styles.pressed,
-                ]}>
-                {unlocked ? (
-                  <>
-                    <Text style={[styles.tileNumber, selected && styles.tileNumberSelected]}>{level}</Text>
-                    <View style={styles.tileStars}>
-                      {[1, 2, 3].map((star) => (
-                        <Ionicons key={star} name={star <= earned ? 'star' : 'star-outline'} size={10}
-                          color={star <= earned ? colors.accent : colors.lineStrong} />
-                      ))}
-                    </View>
-                  </>
-                ) : (
-                  <Ionicons name="lock-closed" size={17} color={colors.lineStrong} />
-                )}
+                style={({ pressed }) => [styles.tile, selected && styles.tileSelected, pressed && styles.pressed]}>
+                <Text allowFontScaling={false} style={[styles.tileNumber, !unlocked && styles.tileNumberLocked]}>{level}</Text>
+                {!unlocked ? (
+                  <Ionicons name="lock-closed" size={13} color={colors.lineStrong} />
+                ) : earned > 0 ? (
+                  <View style={styles.tileStars}>
+                    {[1, 2, 3].map((star) => (
+                      <Ionicons key={star} name={star <= earned ? 'star' : 'star-outline'} size={11}
+                        color={star <= earned ? '#F9B62E' : colors.lineStrong} />
+                    ))}
+                  </View>
+                ) : null}
               </Pressable>
             );
           })}
         </View>
+        <Text style={styles.note}>
+          {DIFFICULTY_NAMES[difficulty]} levels use a {size} × {size} board. 3 stars within {formatLimit(times.threeStarSec)}, 2 stars within {formatLimit(times.twoStarSec)}, 1 star for finishing in time.
+          {' '}Out of mistakes or time? An optional ad adds one more mistake or extra time, each up to {MAX_EXTRA_MISTAKES} times per level.
+        </Text>
       </ScrollView>
 
       <View style={styles.footer}>
         <View style={styles.rules}>
-          <Text style={styles.rulesTitle} accessibilityRole="header">
+          <Text style={styles.rulesTitle} accessibilityRole="header" numberOfLines={1}>
             Level {number} · {DIFFICULTY_NAMES[difficulty]}
           </Text>
           <View style={styles.ruleRow}>
-            <Rule icon="grid-outline" text={`${size} × ${size}`} label={`${size} by ${size} board`} />
-            <Rule icon="timer-outline" text={formatLimit(rules.timeLimitSec)} label={`Time limit ${formatLimit(rules.timeLimitSec)}`} />
-            <Rule icon="warning-outline" text={`${rules.mistakeLimit} mistakes`} label={`Mistake limit ${rules.mistakeLimit}`} />
-            {reward && <Rule icon="bulb-outline" text="+2 credits" label="First clear pays 2 hint credits" />}
+            <Rule icon="grid-outline" tint={colors.text} text={`${size} × ${size}`} label={`${size} by ${size} board`} />
+            <Rule icon="timer-outline" tint={colors.orange} text={formatLimit(rules.timeLimitSec)} label={`Time limit ${formatLimit(rules.timeLimitSec)}`} />
+            <Rule icon="warning" tint={colors.orange} text={`${rules.mistakeLimit} mistakes`} label={`Mistake limit ${rules.mistakeLimit}`} />
+            {reward && <Rule icon="bulb" tint={colors.orange} text="+2 credits" label="First clear pays 2 hint credits" />}
           </View>
-          <Text style={styles.rulesNote}>
-            3 stars within {formatLimit(times.threeStarSec)}, 2 stars within {formatLimit(times.twoStarSec)}, 1 star for finishing in time.
-            {' '}Out of mistakes or time? An optional ad adds one more mistake or extra time, each up to {MAX_EXTRA_MISTAKES} times per level.
-          </Text>
         </View>
         <Button
           label={starting ? 'Starting…' : resuming ? 'Continue' : stars[number - 1] > 0 ? 'Play again' : 'Start Level'}
           icon="play"
           variant="primary"
-          style={styles.start}
+          large
           onPress={confirmPlay}
           disabled={starting || !isLevelUnlocked(stars, number)}
         />
@@ -175,60 +151,46 @@ export default function LevelsScreen() {
   );
 }
 
-function Rule({ icon, text, label }: { icon: IconName; text: string; label: string }) {
+function Rule({ icon, tint, text, label }: { icon: IconName; tint: string; text: string; label: string }) {
   return (
     <View style={styles.rule} accessible accessibilityLabel={label}>
-      <Ionicons name={icon} size={15} color={colors.accent} />
-      <Text style={styles.ruleText}>{text}</Text>
+      <Ionicons name={icon} size={18} color={tint} />
+      <Text style={styles.ruleText} numberOfLines={1}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: spacing.lg, gap: spacing.lg },
+  content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
+  title: { fontSize: 34, lineHeight: 38, fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: -spacing.xs },
   tracks: { flexDirection: 'row', gap: spacing.sm },
-  track: {
-    flex: 1, minHeight: TOUCH + 28, alignItems: 'center', justifyContent: 'center', gap: 2,
-    paddingVertical: spacing.sm, paddingHorizontal: spacing.xs,
-    backgroundColor: colors.surface, backgroundImage: gradients.panel,
-    borderWidth: 1, borderColor: colors.line, borderRadius: radius.md,
-  },
-  trackSelected: { backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderColor: colors.accent },
-  trackLabel: { color: colors.text, fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  trackLabelSelected: { color: colors.accent },
-  trackStars: { ...type.dim, fontSize: 12, lineHeight: 15, fontVariant: ['tabular-nums'] },
-  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, backgroundImage: gradients.panel },
-  summaryIcon: {
-    width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accent, backgroundImage: gradients.gold,
-  },
-  summaryText: { flex: 1, gap: 2 },
+  track: { minHeight: 44, paddingVertical: spacing.xs },
+  progress: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  progressText: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.text },
+  progressTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#E4D7C6', overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: '#FF9E1C' },
+  progressCount: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.text, fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {
     // Five tiles per row with four gaps between them.
-    flexBasis: '17%', flexGrow: 1, aspectRatio: 1, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', gap: 3,
-    backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, borderRadius: radius.md,
+    flexBasis: '17%', flexGrow: 1, maxWidth: '18.6%', aspectRatio: 1.08, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', gap: 2,
+    backgroundColor: colors.surface, backgroundImage: gradients.panel, borderWidth: 1.5, borderColor: colors.line, borderRadius: radius.md,
+    boxShadow: shadows.card,
   },
-  tileCurrent: { borderColor: colors.accentEdge, backgroundImage: gradients.panel },
-  tileSelected: { backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderColor: colors.accent, borderWidth: 2 },
-  tileLocked: { backgroundColor: colors.bg, borderColor: colors.line, opacity: 0.7 },
-  tileNumber: { color: colors.text, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  tileNumberSelected: { color: colors.accent },
+  tileSelected: { backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderColor: colors.accent, borderWidth: 2.5 },
+  tileNumber: { color: colors.text, fontSize: 19, lineHeight: 23, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  tileNumberLocked: { color: colors.textDim },
   tileStars: { flexDirection: 'row', gap: 1 },
   pressed: { opacity: 0.74 },
+  note: { ...type.dim, fontSize: 12, lineHeight: 17, textAlign: 'center' },
   footer: {
-    width: '100%', maxWidth: 520, alignSelf: 'center', gap: spacing.sm, borderTopColor: colors.line,
-    borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm,
+    width: '100%', maxWidth: 520, alignSelf: 'center', gap: spacing.md,
+    paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md,
   },
-  rules: { gap: spacing.xs },
-  rulesTitle: { ...type.heading, fontSize: 17 },
-  ruleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  rule: {
-    flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingVertical: 3, paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
-  },
-  ruleText: { color: colors.text, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  rulesNote: { ...type.dim, fontSize: 12, lineHeight: 16 },
-  start: { minHeight: 54 },
+  rules: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: '#E7EAF3', borderWidth: 1, borderColor: '#D5DAEA' },
+  rulesTitle: { ...type.heading, fontSize: 19 },
+  ruleRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.xs },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  ruleText: { color: colors.text, fontSize: 15, lineHeight: 20, fontWeight: '500', fontVariant: ['tabular-nums'] },
 });
