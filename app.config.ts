@@ -130,7 +130,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: 'com.sudoku.studio',
       // Game data and hint credits stay on the device: no Android cloud backup.
       allowBackup: false,
-      versionCode: 3,
+      versionCode: 4,
       adaptiveIcon: {
         // The same board as the icon, drawn smaller so a round launcher mask never cuts its corners.
         foregroundImage: './assets/sudoku-icon-courier-adaptive.png',
