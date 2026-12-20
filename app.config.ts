@@ -130,6 +130,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       package: 'com.sudoku.studio',
       // Game data and hint credits stay on the device: no Android cloud backup.
       allowBackup: false,
+      // EAS keeps the version code and adds one for every production build (see eas.json). This is only
+      // the last code set by hand, which that count started from; changing it here has no effect.
       versionCode: 4,
       adaptiveIcon: {
         // The same board as the icon, drawn smaller so a round launcher mask never cuts its corners.
