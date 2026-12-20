@@ -9,9 +9,9 @@ import { Text } from './Text';
 import { colors } from './theme';
 
 /** Soft fills that tell the jigsaw regions of an Irregular board apart on a light board. */
-const REGION_TINTS = ['#FBDDCB', '#E3D9F6', '#D9EBCB', '#CFE3F2', '#F8EDBF', '#F7D9E1', '#CFE8E4', '#EADFCF', '#DCE3F7'];
+const REGION_TINTS = ['#FFFFFF', '#D6E2FB', '#EDF2FD', '#C4D5F8', '#F6F8FE', '#DFE8FC', '#CDDBF9', '#FFFFFF', '#E6EDFD'];
 /** The two long diagonals of a Diagonal board on a light board. */
-const DIAGONAL_TINT = '#DAD6F4';
+const DIAGONAL_TINT = '#D3E0FB';
 
 /** True for board themes with pale cells, where the soft fills above read well. */
 function isLightBoard(palette: BoardPalette): boolean {
@@ -169,7 +169,7 @@ const Decorations = memo(function Decorations({ puzzle, cell, light }: { puzzle:
   const { size, thermos, arrows, dots } = puzzle;
   if (!thermos.length && !arrows.length && !dots.length) return null;
   const centre = (index: number): Point => ({ x: (index % size + 0.5) * cell, y: (Math.floor(index / size) + 0.5) * cell });
-  const thermoColor = light ? '#F5821F' : '#FFFFFF';
+  const thermoColor = light ? '#1D4ADA' : '#FFFFFF';
   const arrowColor = light ? '#1D4ADA' : '#C9D6FB';
   const bulb = cell * 0.72;
   const ring = cell * 0.78;

@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.md, backgroundColor: '#D5E2FB', backgroundImage: 'linear-gradient(160deg, #E3ECFD 0%, #C7D7F8 100%)',
   },
   packsButton: { flexShrink: 0, minHeight: 48, paddingHorizontal: spacing.md },
-  packsRule: { width: 2, alignSelf: 'stretch', borderRadius: 1, backgroundColor: colors.orange },
+  packsRule: { width: 2, alignSelf: 'stretch', borderRadius: 1, backgroundColor: colors.accent },
   packsText: { flex: 1, fontSize: 15, lineHeight: 20, color: colors.text },
   row: { minHeight: 124, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   rowPressed: { opacity: 0.75 },

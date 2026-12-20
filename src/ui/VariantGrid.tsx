@@ -12,21 +12,19 @@ const MAX_WIDTH = 520;
 const GAP = spacing.md;
 
 const TONES = {
-  blue: { backgroundColor: '#CFE5FB', backgroundImage: 'linear-gradient(180deg, #D8EBFD 0%, #C2DDF9 100%)' },
-  yellow: { backgroundColor: '#FCE3A1', backgroundImage: 'linear-gradient(180deg, #FDE9B4 0%, #FADA8C 100%)' },
-  green: { backgroundColor: '#D9EBCF', backgroundImage: 'linear-gradient(180deg, #E1F0D8 0%, #CFE6C3 100%)' },
-  lavender: { backgroundColor: '#E3D8F6', backgroundImage: 'linear-gradient(180deg, #EAE1FA 0%, #DACDF3 100%)' },
+  blue: { backgroundColor: colors.sky, backgroundImage: gradients.sky },
+  grey: { backgroundColor: colors.steelSoft, backgroundImage: gradients.mist },
 };
 
 const CARD_TONES: Record<VariantMode, keyof typeof TONES> = {
   diagonal: 'blue',
-  killer: 'yellow',
-  irregular: 'green',
-  thermo: 'lavender',
+  killer: 'grey',
+  irregular: 'grey',
+  thermo: 'blue',
   arrow: 'blue',
-  kropki: 'yellow',
-  'anti-knight': 'lavender',
-  sandwich: 'green',
+  kropki: 'grey',
+  'anti-knight': 'grey',
+  sandwich: 'blue',
 };
 
 /** The digits of the small board beside "Classic Sudoku". */
@@ -116,7 +114,7 @@ const styles = StyleSheet.create({
   classicNarrow: { gap: spacing.sm, paddingHorizontal: spacing.md },
   classicBoard: {
     width: 51, height: 51, flexDirection: 'row', flexWrap: 'wrap', borderWidth: 1.5, borderColor: colors.text, borderRadius: 4,
-    backgroundColor: '#FFFCF5', overflow: 'hidden',
+    backgroundColor: colors.surface, overflow: 'hidden',
   },
   classicCell: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
   classicRight: { borderRightWidth: 1, borderRightColor: colors.text },
@@ -129,7 +127,7 @@ const styles = StyleSheet.create({
 
   pill: {
     minHeight: 30, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 9, borderRadius: 15,
-    borderWidth: 1.5, borderColor: colors.text, backgroundColor: '#FFFCF5',
+    borderWidth: 1.5, borderColor: colors.text, backgroundColor: colors.surface,
   },
   playPill: { minHeight: 36, paddingHorizontal: spacing.lg, borderRadius: 18 },
   playPillNarrow: { paddingHorizontal: spacing.md },

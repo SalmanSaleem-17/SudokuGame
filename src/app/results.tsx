@@ -140,7 +140,7 @@ export default function ResultsScreen() {
           <View style={styles.xp} accessible accessibilityLabel={`${rewards.xp} experience points`}>
             <Rays size={18} />
             <View style={styles.xpPill}>
-              <Ionicons name="star" size={24} color="#FDB42F" />
+              <Ionicons name="star" size={24} color={colors.accent} />
               <Text style={styles.xpText}>+{rewards.xp} XP</Text>
             </View>
             <Rays size={18} flip />
@@ -150,14 +150,14 @@ export default function ResultsScreen() {
         {rewards && rewards.grants.length > 0 && (
           <Card style={styles.rewards}>
             <View style={styles.lessonLabel}>
-              <Ionicons name="gift" size={18} color={colors.orange} />
+              <Ionicons name="gift" size={18} color={colors.accent} />
               <Text style={styles.lessonEyebrow}>REWARDS</Text>
             </View>
             {rewards.grants.map((grant) => (
               <View key={grant.id} style={styles.rewardRow} accessible accessibilityLabel={`${grant.label}, ${grant.coins} coins`}>
                 <Text style={[type.body, styles.rewardLabel]}>{grant.label}</Text>
                 <Text style={styles.rewardCoins}>+{grant.coins}</Text>
-                <Ionicons name="bulb" size={16} color={colors.orange} />
+                <Ionicons name="bulb" size={16} color={colors.accent} />
               </View>
             ))}
             {coins > 0 && (
@@ -191,7 +191,7 @@ export default function ResultsScreen() {
         {lesson && (
           <Card style={styles.lesson}>
             <View style={styles.lessonLabel}>
-              <Ionicons name="school-outline" size={17} color={colors.purple} />
+              <Ionicons name="school-outline" size={17} color={colors.accent} />
               <Text style={styles.lessonEyebrow}>TECHNIQUE IN THIS PUZZLE</Text>
             </View>
             <Text style={type.heading}>{DRILL_INFO[lesson.technique].title}</Text>
@@ -289,7 +289,7 @@ function LevelCleared({ completion, level, rewards, lesson, reducedMotion }: Lev
         {rewards && (
           <View style={styles.pills}>
             <View style={styles.pill} accessible accessibilityLabel={`${rewards.xp} experience points`}>
-              <Ionicons name="star" size={18} color="#FDB42F" />
+              <Ionicons name="star" size={18} color={colors.accent} />
               <Text style={styles.pillText}>+{rewards.xp} XP</Text>
             </View>
             {coins > 0 && (
@@ -298,7 +298,7 @@ function LevelCleared({ completion, level, rewards, lesson, reducedMotion }: Lev
                 accessible
                 accessibilityLiveRegion="polite"
                 accessibilityLabel={`${rewards.grants.map((grant) => grant.label).join(', ')}: ${paid} coins added${rewards.doubled ? ', doubled' : ''}`}>
-                <Ionicons name="bulb" size={18} color={colors.orange} />
+                <Ionicons name="bulb" size={18} color={colors.accent} />
                 <Text style={styles.pillText}>+{paid} coins</Text>
               </View>
             )}
@@ -360,7 +360,7 @@ function Tile({ label, value, icon }: { label: string; value: string; icon: Icon
   return (
     <View style={styles.tile} accessible accessibilityLabel={`${label} ${value}`}>
       <View style={styles.tileFigure}>
-        <Ionicons name={icon} size={18} color={colors.orange} />
+        <Ionicons name={icon} size={18} color={colors.accent} />
         <Text style={styles.tileValue} numberOfLines={1}>{value}</Text>
       </View>
       <Text style={styles.tileLabel} numberOfLines={1}>{label}</Text>
@@ -382,7 +382,7 @@ function Shortcut({ label, icon, onPress }: { label: string; icon: IconName; onP
 function Stat({ label, value, icon, divided }: { label: string; value: string; icon: IconName; divided?: boolean }) {
   return (
     <View style={[styles.stat, divided && styles.statDivided]} accessible accessibilityLabel={`${label} ${value}`}>
-      <Ionicons name={icon} size={24} color={colors.orange} />
+      <Ionicons name={icon} size={24} color={colors.accent} />
       <Text style={styles.statLabel} numberOfLines={1}>{label}</Text>
       <Text style={styles.statValue} numberOfLines={1}>{value}</Text>
     </View>
@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   art: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   stats: { padding: spacing.lg, gap: spacing.md },
   subtitle: { fontSize: 23, lineHeight: 28, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  statRows: { borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFDF8', paddingHorizontal: spacing.lg },
+  statRows: { borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: spacing.lg },
   stat: { minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   statDivided: { borderTopWidth: 1, borderTopColor: colors.line },
   statLabel: { flex: 1, fontSize: 18, lineHeight: 23, fontWeight: '500', color: colors.text },
@@ -404,13 +404,13 @@ const styles = StyleSheet.create({
   xp: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   xpPill: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
-    borderRadius: 18, backgroundColor: '#FFD9A4', backgroundImage: gradients.amber, borderWidth: 1.5, borderColor: '#F6CE96',
+    borderRadius: 18, backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderWidth: 1.5, borderColor: '#C3D1F7',
   },
-  xpText: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: colors.orangeDeep },
+  xpText: { fontSize: 28, lineHeight: 34, fontWeight: '700', color: colors.accent },
   rewards: { padding: spacing.lg, gap: spacing.sm },
   rewardRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   rewardLabel: { flex: 1 },
-  rewardCoins: { fontSize: 17, fontWeight: '700', color: colors.orangeDeep, fontVariant: ['tabular-nums'] },
+  rewardCoins: { fontSize: 17, fontWeight: '700', color: colors.accent, fontVariant: ['tabular-nums'] },
   lesson: { padding: spacing.lg, gap: spacing.sm },
   lessonLabel: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   lessonEyebrow: { ...type.label, flex: 1 },
@@ -434,7 +434,7 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: spacing.sm },
   tile: {
     flex: 1, alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.xs,
-    borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFDF8',
+    borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface,
   },
   tileFigure: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   tileValue: { fontSize: 20, lineHeight: 25, fontWeight: '700', color: colors.text, fontVariant: ['tabular-nums'] },
@@ -442,12 +442,12 @@ const styles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: spacing.lg, paddingVertical: 6,
-    borderRadius: 16, backgroundColor: '#FFD9A4', backgroundImage: gradients.amber, borderWidth: 1.5, borderColor: '#F6CE96',
+    borderRadius: 16, backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderWidth: 1.5, borderColor: '#C3D1F7',
   },
-  pillText: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.orangeDeep },
+  pillText: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.accent },
   shortcut: {
     flex: 1, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: spacing.sm,
-    borderRadius: 14, borderWidth: 1.5, borderColor: colors.accentEdge, backgroundColor: '#FFFDF8',
+    borderRadius: 14, borderWidth: 1.5, borderColor: colors.accentEdge, backgroundColor: colors.surface,
   },
   shortcutPressed: { opacity: 0.75 },
   shortcutLabel: { flexShrink: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.accent },

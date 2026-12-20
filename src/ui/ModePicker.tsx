@@ -59,7 +59,7 @@ function ModePreview({ mode, size }: { mode: MiniMode; size: number }) {
         const column = index % side;
         // Alternate boxes are shaded: 2 x 3 boxes on the 6 x 6 board, 2 x 2 on the 4 x 4.
         const shaded = (Math.floor(row / 2) + Math.floor(column / (side === 6 ? 3 : 2))) % 2 === 1;
-        return <View key={index} style={[styles.previewCell, { width: cell, height: cell, backgroundColor: shaded ? '#F3E6D0' : '#FFFCF5' }]} />;
+        return <View key={index} style={[styles.previewCell, { width: cell, height: cell, backgroundColor: shaded ? colors.surfaceHigh : '#FFFFFF' }]} />;
       })}
     </View>
   );
@@ -69,18 +69,18 @@ const styles = StyleSheet.create({
   picker: { width: '100%', maxWidth: 520, alignSelf: 'center', padding: spacing.lg, gap: spacing.lg },
   choice: {
     padding: spacing.lg, gap: spacing.md, flexDirection: 'row', alignItems: 'center',
-    borderRadius: radius.lg, backgroundColor: '#FCF6EE', backgroundImage: gradients.panel, boxShadow: shadows.card,
+    borderRadius: radius.lg, backgroundColor: colors.surface, backgroundImage: gradients.panel, boxShadow: shadows.card,
   },
-  choiceRule: { width: 2, alignSelf: 'stretch', marginVertical: spacing.sm, borderRadius: 1, backgroundColor: colors.orange },
+  choiceRule: { width: 2, alignSelf: 'stretch', marginVertical: spacing.sm, borderRadius: 1, backgroundColor: colors.accent },
   choiceText: { flex: 1, gap: spacing.md, alignItems: 'flex-start' },
   choiceName: { alignSelf: 'stretch', gap: spacing.xs },
   choiceTitle: { fontSize: 25, lineHeight: 30, fontWeight: '700', color: colors.text },
   howTo: {
     minHeight: 44, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md,
-    borderRadius: 12, borderWidth: 2, borderColor: colors.accent, backgroundColor: '#FFFDF8',
+    borderRadius: 12, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface,
   },
   howToLabel: { flexShrink: 1, fontSize: 17, lineHeight: 22, fontWeight: '600', color: colors.accent },
-  preview: { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: colors.text, backgroundColor: '#FFFCF5' },
+  preview: { flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderColor: colors.text, backgroundColor: '#FFFFFF' },
   previewCell: { borderWidth: StyleSheet.hairlineWidth, borderColor: '#8B90A8' },
   pressed: { opacity: 0.78 },
 });

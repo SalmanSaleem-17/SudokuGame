@@ -94,7 +94,7 @@ export default function TechniquePacksScreen() {
 
         <Card style={styles.hero}>
           <View style={styles.heroIcon}>
-            <Ionicons name={icons[pack]} size={26} color={colors.purple} />
+            <Ionicons name={icons[pack]} size={26} color={colors.accent} />
           </View>
           <Text style={type.title} accessibilityRole="header">{info.title}</Text>
           <Text style={type.body}>{info.description}</Text>
@@ -173,9 +173,9 @@ const styles = StyleSheet.create({
   tabText: { ...type.body, color: colors.textDim, fontWeight: '700' },
   activeText: { color: colors.accent },
   pressed: { opacity: 0.7 },
-  hero: { padding: spacing.lg, gap: spacing.sm, borderColor: colors.purple, backgroundImage: gradients.panel },
-  heroIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.purpleSoft, marginBottom: spacing.xs },
-  progress: { ...type.label, color: colors.purple, marginTop: spacing.xs },
+  hero: { padding: spacing.lg, gap: spacing.sm, borderColor: colors.accent, backgroundImage: gradients.panel },
+  heroIcon: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, backgroundColor: colors.accentSoft, marginBottom: spacing.xs },
+  progress: { ...type.label, color: colors.accent, marginTop: spacing.xs },
   actions: { gap: spacing.sm },
   example: { gap: spacing.md, alignItems: 'center' },
   explanation: { alignSelf: 'stretch', padding: spacing.lg, gap: spacing.sm },

@@ -114,7 +114,7 @@ export default function LevelsScreen() {
                   <View style={styles.tileStars}>
                     {[1, 2, 3].map((star) => (
                       <Ionicons key={star} name={star <= earned ? 'star' : 'star-outline'} size={11}
-                        color={star <= earned ? '#F9B62E' : colors.lineStrong} />
+                        color={star <= earned ? colors.accent : colors.lineStrong} />
                     ))}
                   </View>
                 ) : null}
@@ -135,9 +135,9 @@ export default function LevelsScreen() {
           </Text>
           <View style={styles.ruleRow}>
             <Rule icon="grid-outline" tint={colors.text} text={`${size} × ${size}`} label={`${size} by ${size} board`} />
-            <Rule icon="timer-outline" tint={colors.orange} text={formatLimit(rules.timeLimitSec)} label={`Time limit ${formatLimit(rules.timeLimitSec)}`} />
-            <Rule icon="warning" tint={colors.orange} text={`${rules.mistakeLimit} mistakes`} label={`Mistake limit ${rules.mistakeLimit}`} />
-            {reward && <Rule icon="add-circle" tint={colors.orange} text={`${LEVEL_CLEAR_COINS} coins`} label={`First clear pays ${LEVEL_CLEAR_COINS} coins`} />}
+            <Rule icon="timer-outline" tint={colors.accent} text={formatLimit(rules.timeLimitSec)} label={`Time limit ${formatLimit(rules.timeLimitSec)}`} />
+            <Rule icon="warning" tint={colors.accent} text={`${rules.mistakeLimit} mistakes`} label={`Mistake limit ${rules.mistakeLimit}`} />
+            {reward && <Rule icon="add-circle" tint={colors.accent} text={`${LEVEL_CLEAR_COINS} coins`} label={`First clear pays ${LEVEL_CLEAR_COINS} coins`} />}
           </View>
         </View>
         <Button
@@ -170,8 +170,8 @@ const styles = StyleSheet.create({
   track: { minHeight: 44, paddingVertical: spacing.xs },
   progress: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   progressText: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.text },
-  progressTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#E4D7C6', overflow: 'hidden' },
-  progressFill: { height: '100%', borderRadius: 4, backgroundColor: '#FF9E1C' },
+  progressTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#DCE3F1', overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
   progressCount: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.text, fontVariant: ['tabular-nums'] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tile: {

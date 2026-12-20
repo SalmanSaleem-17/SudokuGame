@@ -89,9 +89,9 @@ const styles = StyleSheet.create({
   summaryText: { flex: 1, gap: 2 },
   summaryIcon: {
     width: 54, height: 54, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: colors.accent, backgroundImage: gradients.gold,
+    backgroundColor: colors.accent, backgroundImage: gradients.primary,
   },
-  progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.bg, overflow: 'hidden' },
+  progressTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceHigh, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 3, backgroundColor: colors.accent },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
   badgeIcon: {

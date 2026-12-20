@@ -19,7 +19,7 @@ export const TabScreenContext = createContext(false);
 interface ScreenProps {
   title?: string;
   titleContent?: ReactNode;
-  /** Show the title large, with an orange stroke under it: for a mode's own front page. */
+  /** Show the title large, with a blue stroke under it: for a mode's own front page. */
   hero?: boolean;
   /** A smaller line under the title. */
   subtitle?: string;
@@ -240,7 +240,7 @@ export function Chip({ label, detail, selected, onPress, disabled, children, acc
   );
 }
 
-/** The large centred title of a mode's own screen, with an orange stroke under it. */
+/** The large centred title of a mode's own screen, with a blue stroke under it. */
 export function HeroTitle({ children, detail }: { children: string; detail?: ReactNode }) {
   return (
     <View style={styles.hero}>
@@ -298,7 +298,7 @@ export function SectionLabel({ children }: { children: string }) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.bg, backgroundImage: gradients.screen },
+  screen: { flex: 1, backgroundColor: colors.bg },
   header: {
     minHeight: 60,
     flexDirection: 'row',
@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
     boxShadow: shadows.blue,
   },
   buttonPrimaryPressed: { opacity: 0.86 },
-  buttonPrimaryOff: { backgroundColor: '#E6DDCE', backgroundImage: 'linear-gradient(180deg, #EAE1D2, #E2D8C7)', borderBottomColor: '#D3C7B3', boxShadow: '0 0 0 rgba(0, 0, 0, 0)' },
+  buttonPrimaryOff: { backgroundColor: '#E1E6F0', backgroundImage: 'linear-gradient(180deg, #E6EAF3, #DCE2EE)', borderBottomColor: '#C9D1E2', boxShadow: '0 0 0 rgba(0, 0, 0, 0)' },
   buttonLarge: { minHeight: 64, borderRadius: 20, borderBottomWidth: 5 },
   buttonSecondary: {
     backgroundColor: colors.surface,
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
   },
   hero: { alignItems: 'center', gap: spacing.xs },
   heroTitle: { fontSize: 36, lineHeight: 40, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  swoosh: { width: 132, maxWidth: '42%', height: 5, borderRadius: 3, backgroundColor: colors.orange, marginBottom: spacing.xs },
+  swoosh: { width: 132, maxWidth: '42%', height: 5, borderRadius: 3, backgroundColor: colors.accent, marginBottom: spacing.xs },
   row: {
     minHeight: 56,
     flexDirection: 'row',

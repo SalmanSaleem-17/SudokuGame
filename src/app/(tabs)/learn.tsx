@@ -50,7 +50,7 @@ export default function LearnScreen() {
           <View style={{ width: content * 0.36, height: content * 0.3 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Sprig size={content * 0.13} style={[styles.pinned, { left: 0, bottom: content * 0.02 }]} />
             <PuzzleBlock size={content * 0.33} style={[styles.pinned, { right: 0, bottom: 0 }]} />
-            <Pawn color="cream" size={content * 0.15} style={[styles.pinned, { left: content * 0.03, bottom: 0 }]} />
+            <Pawn color="white" size={content * 0.15} style={[styles.pinned, { left: content * 0.03, bottom: 0 }]} />
           </View>
           <View style={styles.heroCopy}>
             <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>How to Play</Text>
@@ -93,7 +93,7 @@ export default function LearnScreen() {
           onPress={() => router.push('/practice/packs')}
           style={({ pressed }) => [styles.row, styles.packs, pressed && styles.pressed]}>
           <View style={[styles.rowArt, styles.stack]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            <Tile digit={4} tone="amber" size={34} rotate={-12} style={[styles.pinned, { left: 2, top: 0 }]} />
+            <Tile digit={4} tone="sky" size={34} rotate={-12} style={[styles.pinned, { left: 2, top: 0 }]} />
             <Tile digit={7} size={38} rotate={8} style={[styles.pinned, { left: 26, top: 16 }]} />
             <Rays size={15} style={[styles.pinned, { right: 0, top: 0 }]} />
           </View>
@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
   hero: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg,
     borderRadius: 20, overflow: 'hidden',
-    backgroundColor: colors.purpleSoft, backgroundImage: 'linear-gradient(160deg, #EFE8FD 0%, #DCD0F7 100%)', boxShadow: shadows.card,
+    backgroundColor: colors.sky, backgroundImage: gradients.sky, boxShadow: shadows.card,
   },
   heroCopy: { flex: 1, gap: spacing.md, alignItems: 'flex-start' },
   heroTitle: { fontSize: 27, lineHeight: 32, fontWeight: '700', color: colors.text },
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   rowDetail: { fontSize: 14, lineHeight: 19, color: colors.textDim },
   rowCount: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: colors.text },
 
-  packs: { borderColor: '#C6E0BF', backgroundColor: colors.goodSoft, backgroundImage: 'linear-gradient(160deg, #E6F3E2 0%, #D3EACD 100%)' },
+  packs: { borderColor: '#D9DFEC', backgroundColor: colors.steelSoft, backgroundImage: gradients.mist },
 
   guides: {
     borderRadius: 16, borderWidth: 1.5, borderColor: '#C3D3F6', overflow: 'hidden',
@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
   guideList: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.md, paddingTop: 0 },
   guide: {
     flexBasis: '47%', flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: 6, paddingHorizontal: spacing.sm,
-    borderRadius: 12, backgroundColor: '#FFFDF8', borderWidth: 1.5, borderColor: colors.line,
+    borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.line,
   },
   guideName: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text },
 });

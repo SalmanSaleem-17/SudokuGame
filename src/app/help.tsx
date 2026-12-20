@@ -10,9 +10,9 @@ import { colors, gradients, spacing, type } from '../ui/theme';
 /** The icon colours repeat down the list, so neighbouring points are easy to tell apart. */
 const TINTS = [
   { tint: colors.accent, soft: colors.accentSoft },
-  { tint: colors.orangeDeep, soft: colors.orangeSoft },
-  { tint: colors.good, soft: colors.goodSoft },
-  { tint: colors.purple, soft: colors.purpleSoft },
+  { tint: colors.text, soft: colors.surfaceHigh },
+  { tint: colors.blue, soft: colors.blueSoft },
+  { tint: colors.steel, soft: colors.steelSoft },
 ];
 
 /** How one mode works, as a short list. Opened by the ? button on that mode's screen. */

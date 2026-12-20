@@ -331,7 +331,7 @@ const styles = StyleSheet.create({
   artLow: { marginBottom: spacing.xs },
   banner: {
     alignSelf: 'center', maxWidth: '100%', marginTop: -spacing.lg, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm,
-    borderRadius: 30, borderWidth: 3, borderColor: colors.orange, backgroundColor: '#FFF6E8', boxShadow: shadows.card,
+    borderRadius: 30, borderWidth: 3, borderColor: colors.accent, backgroundColor: colors.surface, boxShadow: shadows.card,
   },
   bannerText: { fontSize: 30, lineHeight: 36, fontWeight: '700', color: colors.text, textAlign: 'center' },
   pitch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },

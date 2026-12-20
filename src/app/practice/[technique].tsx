@@ -147,7 +147,7 @@ export default function DrillScreen() {
             accessibilityValue={{ min: 0, max: records.length, now: drillNumber, text: progressText }}>
             <Text style={[type.label, styles.step]}>{progressText}</Text>
             <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${(drillNumber / records.length) * 100}%`, backgroundColor: colors.orange }]} />
+              <View style={[styles.progressFill, { width: `${(drillNumber / records.length) * 100}%`, backgroundColor: colors.accent }]} />
             </View>
           </View>
           {phase.kind === 'asking' && (
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
   retryText: { ...type.dim, color: colors.warn, flex: 1 },
   answerHeading: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   answerTitle: { flex: 1 },
-  step: { color: colors.orangeDeep },
+  step: { color: colors.accent },
   correctPanel: { borderColor: '#BFE0C1', backgroundColor: colors.goodSoft },
   actions: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },

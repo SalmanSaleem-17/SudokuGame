@@ -135,7 +135,7 @@ export default function DailyScreen() {
 
         {status.kind === 'completed' ? (
           <View style={styles.doneRow}>
-            <Ionicons name="checkmark-circle" size={24} color={colors.good} />
+            <Ionicons name="checkmark-circle" size={24} color={colors.accent} />
             <Text style={styles.doneText}>
               Completed{result ? ` in ${formatTime(result.timeMs)}` : ''}. Come back tomorrow for a new puzzle.
             </Text>
@@ -148,12 +148,12 @@ export default function DailyScreen() {
 
         <Card style={styles.streak}>
           <View style={styles.streakHalf} accessible accessibilityLabel={`Daily streak, ${streak} ${streak === 1 ? 'day' : 'days'}`}>
-            <Ionicons name="flame" size={36} color={colors.orange} />
+            <Ionicons name="flame" size={36} color={colors.accent} />
             <Text style={styles.streakCount} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.7}>{streak}-day{'\n'}streak</Text>
           </View>
           <View style={styles.streakRule} />
           <View style={styles.streakGift}>
-            <Ionicons name="gift" size={30} color={colors.orange} />
+            <Ionicons name="gift" size={30} color={colors.accent} />
             <Text style={styles.streakText}>
               Every 7th consecutive day earns <Text style={styles.streakReward}>{STREAK_COINS} coins.</Text>
             </Text>
@@ -211,7 +211,7 @@ export default function DailyScreen() {
                     <Text allowFontScaling={false} style={styles.dayText}>{day.day}</Text>
                     {/* A tick as well as the fill, so completion is not shown by colour alone. */}
                     {done && <Ionicons name="checkmark" size={11} color={colors.accent} style={styles.tick} />}
-                    {saved && <Ionicons name="flame" size={10} color={colors.orange} style={styles.tick} />}
+                    {saved && <Ionicons name="flame" size={10} color={colors.accent} style={styles.tick} />}
                   </View>
                 );
                 return playable ? (
@@ -269,23 +269,23 @@ const styles = StyleSheet.create({
   dateText: { flexShrink: 1, fontSize: 19, lineHeight: 24, fontWeight: '600', color: colors.text },
   difficulty: {
     paddingHorizontal: spacing.lg, paddingVertical: 3, borderRadius: 14, overflow: 'hidden',
-    backgroundColor: '#FDC57E', color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '600',
+    backgroundColor: colors.sky, color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '600',
   },
   art: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
   artTile: { alignSelf: 'center' },
   artSide: { alignItems: 'center', gap: spacing.sm },
   doneRow: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg,
-    borderRadius: radius.md, backgroundColor: colors.goodSoft, borderWidth: 1.5, borderColor: '#BFE0C1',
+    borderRadius: radius.md, backgroundColor: colors.accentSoft, borderWidth: 1.5, borderColor: colors.accentEdge,
   },
   doneText: { ...type.body, flex: 1, fontWeight: '500' },
-  streak: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: '#FEF0D2', backgroundImage: gradients.amber, borderColor: '#F6DDAE' },
+  streak: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.md, backgroundColor: colors.accentSoft, backgroundImage: gradients.selected, borderColor: '#C3D1F7' },
   streakHalf: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 0 },
   streakCount: { fontSize: 19, lineHeight: 22, fontWeight: '700', color: colors.text },
-  streakRule: { width: 1.5, alignSelf: 'stretch', marginHorizontal: spacing.md, backgroundColor: '#EBCB93' },
+  streakRule: { width: 1.5, alignSelf: 'stretch', marginHorizontal: spacing.md, backgroundColor: colors.accentEdge },
   streakGift: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   streakText: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500', color: colors.text },
-  streakReward: { color: colors.warn, fontWeight: '700' },
+  streakReward: { color: colors.accent, fontWeight: '700' },
   repair: { padding: spacing.lg, gap: spacing.sm },
   calendar: { paddingHorizontal: spacing.sm, paddingVertical: spacing.md, gap: 2 },
   calendarTitle: { fontSize: 16, lineHeight: 21, fontWeight: '600', color: colors.text, textAlign: 'center' },
@@ -298,10 +298,10 @@ const styles = StyleSheet.create({
   day: { flex: 1, aspectRatio: 1.12, padding: 3 },
   dayInner: {
     flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 9,
-    borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFBF3',
+    borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface,
   },
   dayDone: { backgroundColor: '#C9D7FC', borderColor: '#AFC2F7' },
-  daySaved: { borderColor: colors.orange, borderStyle: 'dashed' },
+  daySaved: { borderColor: colors.blue, borderStyle: 'dashed' },
   dayToday: { borderColor: colors.accent, borderWidth: 2.5 },
   dayPressed: { opacity: 0.6 },
   dayText: { fontSize: 15, lineHeight: 18, fontWeight: '600', color: colors.text, fontVariant: ['tabular-nums'] },

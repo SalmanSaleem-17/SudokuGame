@@ -55,7 +55,7 @@ export default function ChallengesScreen() {
           <DeskCalendar size={content * 0.31} style={[styles.pinned, { right: content * 0.045, bottom: content * 0.035 }]} />
           <View style={styles.titleRow}>
             <Text style={title(29)} numberOfLines={1}>Daily Puzzle</Text>
-            <Rays size={scaled(19)} color="#FFB300" />
+            <Rays size={scaled(19)} color={colors.accent} />
           </View>
           <Text style={detail} numberOfLines={1}>{dailyDetail}</Text>
           <View style={[styles.play, { minWidth: content * 0.36 }]}>
@@ -98,7 +98,7 @@ export default function ChallengesScreen() {
           <View style={{ width: content * 0.26, height: content * 0.19 }}>
             <Sprig size={content * 0.11} style={[styles.pinned, { left: 0, bottom: 0 }]} />
             <Sprig size={content * 0.11} style={[styles.pinned, { right: 0, bottom: 0 }]} />
-            <Pawn color="orange" size={content * 0.15} style={[styles.pinned, { left: content * 0.045, bottom: 0 }]} />
+            <Pawn color="steel" size={content * 0.15} style={[styles.pinned, { left: content * 0.045, bottom: 0 }]} />
             <Pawn color="blue" size={content * 0.185} style={[styles.pinned, { left: content * 0.125, bottom: content * 0.008 }]} />
           </View>
           <Ionicons name="chevron-forward" size={20} color={colors.text} />
@@ -153,25 +153,25 @@ const styles = StyleSheet.create({
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   detail: { fontWeight: '600', color: colors.text },
 
-  daily: { justifyContent: 'center', alignItems: 'flex-start', gap: spacing.xs, padding: spacing.lg, backgroundColor: colors.sky, backgroundImage: gradients.sky },
+  daily: { justifyContent: 'center', alignItems: 'flex-start', gap: spacing.xs, padding: spacing.lg, backgroundColor: colors.sky, backgroundImage: gradients.skyDeep },
   play: {
     minHeight: 42, marginTop: spacing.sm, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 21,
-    backgroundColor: '#FBEEDA', backgroundImage: 'linear-gradient(180deg, #FFF8EA, #F6E4C8)', borderBottomWidth: 3, borderBottomColor: '#D9C29C',
+    backgroundColor: '#F3F6FC', backgroundImage: 'linear-gradient(180deg, #FFFFFF, #E8EDF8)', borderBottomWidth: 3, borderBottomColor: '#B9C5E0',
   },
   playLabel: { fontWeight: '700', color: colors.text },
 
   weekly: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg,
-    backgroundColor: colors.purpleSoft, backgroundImage: 'linear-gradient(180deg, #EEE7FD 0%, #DFD5F8 100%)',
+    backgroundColor: colors.sky, backgroundImage: gradients.sky,
   },
   weeklyCopy: { flex: 1, alignItems: 'center', gap: spacing.sm },
   track: { width: '72%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  trackLine: { position: 'absolute', left: 10, right: 10, height: 3, borderRadius: 2, backgroundColor: '#B9A6EA' },
+  trackLine: { position: 'absolute', left: 10, right: 10, height: 3, borderRadius: 2, backgroundColor: colors.accentEdge },
   stage: {
     width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FFF8EE', borderWidth: 2, borderColor: '#B9A6EA',
+    backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.accentEdge,
   },
-  stageDone: { backgroundColor: colors.purple, borderColor: colors.purple },
+  stageDone: { backgroundColor: colors.accent, borderColor: colors.accent },
 
   friend: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.lg, paddingRight: spacing.md,
@@ -181,8 +181,8 @@ const styles = StyleSheet.create({
 
   pair: { flexDirection: 'row', gap: spacing.md },
   half: { flex: 1, padding: spacing.md, paddingBottom: 0, gap: 2 },
-  custom: { backgroundColor: colors.goodSoft, backgroundImage: 'linear-gradient(180deg, #E6F5E4 0%, #D3ECD1 100%)' },
-  speed: { backgroundColor: colors.purpleSoft, backgroundImage: 'linear-gradient(180deg, #F0EAFD 0%, #E2D9F9 100%)' },
+  custom: { backgroundColor: colors.sky, backgroundImage: gradients.sky },
+  speed: { backgroundColor: colors.steelSoft, backgroundImage: gradients.mist },
   halfArt: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: spacing.sm, paddingBottom: spacing.sm },
   speedArt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   speedLines: { alignItems: 'flex-end', gap: 6 },

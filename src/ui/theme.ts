@@ -4,21 +4,23 @@ import { AccessibilityInfo, type ViewStyle } from 'react-native';
 import { appStore } from '../state/app';
 import { useStore } from '../state/store';
 
-/** Warm cream pages, navy type, royal blue actions and orange highlights. */
+/** White pages, navy type and royal blue for everything that acts or stands out: one hue at many depths. */
 export const colors = {
-  bg: '#FBF1E6',
-  surface: '#FFF8EE',
-  surfaceHigh: '#F6E7D2',
-  line: '#EBDAC2',
-  lineStrong: '#C6B49B',
+  bg: '#FFFFFF',
+  surface: '#FFFFFF',
+  surfaceHigh: '#EAEFF9',
+  line: '#DEE4F0',
+  lineStrong: '#B3BDD3',
   text: '#0B1440',
   textDim: '#3B456B',
-  textFaint: '#767C96',
-  blue: '#2C66DD',
+  textFaint: '#6B7391',
+  /** A lighter blue, for pictures and for icons that sit beside a royal blue one. */
+  blue: '#3F74EC',
   blueSoft: '#DFE7FE',
-  purple: '#7A4DD4',
-  purpleSoft: '#ECE4FB',
-  /** The main action colour: buttons, selections and links. */
+  /** Grey-blue, for the quiet parts of pictures and third-rank icons. */
+  steel: '#6C789C',
+  steelSoft: '#E8ECF5',
+  /** The main action colour: buttons, selections, links, highlights and progress. */
   accent: '#1D4ADA',
   accentPressed: '#163CB6',
   accentSoft: '#DFE7FE',
@@ -26,47 +28,44 @@ export const colors = {
   /** The darker lower edge of a raised blue control. */
   accentDeep: '#1236A8',
   onAccent: '#FFFFFF',
-  /** Highlights, icons and progress. */
-  orange: '#F5821F',
-  orangeDeep: '#D96508',
-  orangeSoft: '#FEE5BA',
-  yellow: '#FEC84E',
-  sky: '#9CCFFC',
+  /** Pale blue: the fill of pictures and banners, and strokes drawn on royal blue. */
+  sky: '#D5E1FA',
   /** Digits the player entered. */
   entry: '#1D4ADA',
   /** Conflicts and mistakes. Always paired with a marker, never colour alone. */
   warn: '#C7332A',
   warnSoft: '#FDE4DF',
+  /** A right answer, where it is shown beside a wrong one. Nothing else is green. */
   good: '#2F8A3E',
   goodSoft: '#DDF0DE',
-  cell: '#FFFDF8',
-  cellAlternate: '#F7EFE2',
+  cell: '#FFFFFF',
+  cellAlternate: '#F4F7FD',
   cellPeer: '#E6EDFD',
   overlay: 'rgba(11, 20, 64, 0.55)',
 };
 
 export const gradients = {
-  screen: 'linear-gradient(180deg, #FEF5E8 0%, #FBF1E6 46%, #F8EAD9 100%)',
-  /** Raised blue buttons. */
+  /** Raised blue buttons, medals and progress. */
   primary: 'linear-gradient(180deg, #2E5BEA 0%, #1D4ADA 55%, #1740C4 100%)',
-  /** Medals, stars and progress. */
-  gold: 'linear-gradient(180deg, #FFD466 0%, #FDB436 52%, #F58A1C 100%)',
-  panel: 'linear-gradient(180deg, #FFFAF2 0%, #FCF0DF 100%)',
+  panel: 'linear-gradient(180deg, #FFFFFF 0%, #F3F6FC 100%)',
   selected: 'linear-gradient(180deg, #E9EEFF 0%, #D6DFFB 100%)',
   hero: 'linear-gradient(135deg, #2452CF 0%, #1B45B8 52%, #173A9F 100%)',
-  sun: 'linear-gradient(180deg, #FFD46B 0%, #FEC546 100%)',
-  sky: 'linear-gradient(180deg, #A9D6FD 0%, #8EC6FA 100%)',
-  amber: 'linear-gradient(180deg, #FFEFCB 0%, #FEE0AC 100%)',
+  /** Pale blue banners and picture cards. */
+  sky: 'linear-gradient(180deg, #E6EDFD 0%, #D3DFFA 100%)',
+  /** The same, a shade deeper, so two banners in a row do not run together. */
+  skyDeep: 'linear-gradient(180deg, #D8E3FC 0%, #C2D2F8 100%)',
+  /** Grey-blue picture cards, between the pale blue ones. */
+  mist: 'linear-gradient(180deg, #F3F5FA 0%, #E6EAF3 100%)',
 };
 
-/** Soft shadows under raised cream and blue surfaces. */
+/** Soft shadows under raised white and blue surfaces. */
 export const shadows = {
-  card: '0 2px 5px rgba(133, 94, 38, 0.13)',
-  raised: '0 4px 10px rgba(133, 94, 38, 0.18)',
+  card: '0 2px 5px rgba(28, 45, 100, 0.1)',
+  raised: '0 4px 10px rgba(28, 45, 100, 0.15)',
   blue: '0 4px 10px rgba(23, 60, 170, 0.28)',
 };
 
-/** Gameplay controls: blue digit keys, cream tools, orange for whatever is switched on. */
+/** Gameplay controls: blue digit keys, white tools, navy for whatever is switched on. */
 export const gameControlSurfaces = {
   key: {
     backgroundColor: '#2149D3',
@@ -84,29 +83,29 @@ export const gameControlSurfaces = {
     borderColor: '#B4C1E8', borderTopColor: '#DCE3F8', borderBottomColor: '#A3B2DF',
   },
   tool: {
-    backgroundColor: '#FAEEDD',
-    backgroundImage: 'linear-gradient(180deg, #FFF8EC, #F7E8D3)',
-    borderColor: '#E6D4BA', borderTopColor: '#FFFDF7', borderBottomColor: '#D6C2A5',
+    backgroundColor: '#F1F4FA',
+    backgroundImage: 'linear-gradient(180deg, #FFFFFF, #EAEEF7)',
+    borderColor: '#D7DEEC', borderTopColor: '#FFFFFF', borderBottomColor: '#BFC9DE',
   },
   toolWarm: {
-    backgroundColor: '#FAEEDD',
-    backgroundImage: 'linear-gradient(180deg, #FFF8EC, #F7E8D3)',
-    borderColor: '#E6D4BA', borderTopColor: '#FFFDF7', borderBottomColor: '#D6C2A5',
+    backgroundColor: '#F1F4FA',
+    backgroundImage: 'linear-gradient(180deg, #FFFFFF, #EAEEF7)',
+    borderColor: '#D7DEEC', borderTopColor: '#FFFFFF', borderBottomColor: '#BFC9DE',
   },
   toolPressed: {
-    backgroundColor: '#EEDDC4',
-    backgroundImage: 'linear-gradient(180deg, #F1E1CA, #EAD7BC)',
-    borderColor: '#D6C2A5', borderTopColor: '#E6D4BA', borderBottomColor: '#C6B193',
+    backgroundColor: '#DDE3F0',
+    backgroundImage: 'linear-gradient(180deg, #E3E8F3, #D7DEEC)',
+    borderColor: '#BFC9DE', borderTopColor: '#D7DEEC', borderBottomColor: '#ABB7D0',
   },
   toolQuiet: {
-    backgroundColor: '#F3EADC',
-    backgroundImage: 'linear-gradient(180deg, #F7EFE3, #F0E5D5)',
-    borderColor: '#E8DCC9', borderTopColor: '#F7EFE3', borderBottomColor: '#DFD1BB',
+    backgroundColor: '#F3F5FA',
+    backgroundImage: 'linear-gradient(180deg, #F7F8FC, #EEF1F8)',
+    borderColor: '#E4E8F2', borderTopColor: '#F7F8FC', borderBottomColor: '#D9DFEC',
   },
   active: {
-    backgroundColor: colors.orange,
-    backgroundImage: 'linear-gradient(180deg, #FF9D3C 0%, #F5821F 60%, #E66F0C 100%)',
-    borderColor: '#E66F0C', borderTopColor: '#FFB869', borderBottomColor: '#B95506',
+    backgroundColor: colors.text,
+    backgroundImage: 'linear-gradient(180deg, #1C2A6B 0%, #0B1440 60%, #080F33 100%)',
+    borderColor: '#080F33', borderTopColor: '#34427F', borderBottomColor: '#040922',
   },
 } satisfies Record<string, ViewStyle>;
 

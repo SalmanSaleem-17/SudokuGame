@@ -152,10 +152,10 @@ export default function ProgressScreen() {
           <>
             <View style={styles.tiles}>
               <Tile icon="grid-outline" tint={colors.accent} label="Puzzles solved" value={String(games.length)} />
-              <Tile icon="flame" tint={colors.orange} label="Current streak" value={days(streak)} />
+              <Tile icon="flame" tint={colors.text} label="Current streak" value={days(streak)} />
             </View>
             <View style={styles.tiles}>
-              <Tile icon="trophy" tint="#E79A12" label="Best streak" value={days(best)} />
+              <Tile icon="trophy" tint={colors.steel} label="Best streak" value={days(best)} />
               <Tile icon="time-outline" tint={colors.accent} label="Total play time" value={formatPlayTime(games.reduce((sum, game) => sum + game.timeMs, 0))} />
             </View>
 
@@ -310,13 +310,13 @@ const styles = StyleSheet.create({
   heroDetail: { fontSize: 14, lineHeight: 18, fontWeight: '500', color: '#DCE6FF' },
   chips: { flexDirection: 'row', alignItems: 'center' },
   chipStep: { flexDirection: 'row', alignItems: 'center' },
-  chipLink: { width: 12, height: 2.5, backgroundColor: '#FFF4DE' },
-  chipLinkAhead: { backgroundColor: 'rgba(255, 244, 222, 0.45)' },
+  chipLink: { width: 12, height: 2.5, backgroundColor: '#FFFFFF' },
+  chipLinkAhead: { backgroundColor: 'rgba(255, 255, 255, 0.45)' },
   chip: {
     minWidth: 34, height: 30, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, borderRadius: 9,
-    backgroundColor: '#FFF4DE', borderWidth: 2.5, borderColor: '#FFF4DE',
+    backgroundColor: '#FFFFFF', borderWidth: 2.5, borderColor: '#FFFFFF',
   },
-  chipCurrent: { borderColor: colors.orange },
+  chipCurrent: { borderColor: colors.text },
   chipAhead: { backgroundColor: 'rgba(255, 255, 255, 0.16)', borderColor: 'rgba(255, 255, 255, 0.4)' },
   chipText: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: colors.text, includeFontPadding: false },
   chipTextAhead: { color: '#FFFFFF' },
@@ -325,14 +325,14 @@ const styles = StyleSheet.create({
   track: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   trackName: { width: 66, fontSize: 15, lineHeight: 20, fontWeight: '600', color: colors.text },
   trackCount: { width: 44, textAlign: 'right', fontSize: 14, lineHeight: 18, fontWeight: '600', color: colors.textDim, fontVariant: ['tabular-nums'] },
-  bar: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: '#E5DCCB' },
+  bar: { height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: '#DCE3F1' },
   barGrow: { flex: 1 },
   barFill: { height: '100%', borderRadius: 4, backgroundColor: colors.accent },
 
   tiles: { flexDirection: 'row', gap: spacing.md },
   tile: {
     flex: 1, minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm, paddingHorizontal: spacing.md,
-    borderRadius: 16, backgroundColor: colors.goodSoft, backgroundImage: 'linear-gradient(180deg, #E6F3E2 0%, #D6EAD1 100%)', boxShadow: shadows.card,
+    borderRadius: 16, backgroundColor: colors.steelSoft, backgroundImage: gradients.mist, boxShadow: shadows.card,
   },
   tileCopy: { flex: 1 },
   tileLabel: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: colors.textDim },

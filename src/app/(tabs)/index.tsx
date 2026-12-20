@@ -24,10 +24,10 @@ const VARIANTS: { mode: VariantKind; label: string }[] = [
 ];
 
 const MORE_MODES: { label: string; icon: IconName; tint: string; href: Href }[] = [
-  { label: 'Weekly Challenge', icon: 'trophy', tint: '#F2A81D', href: '/weekly' },
-  { label: 'Mini Sudoku', icon: 'grid', tint: colors.good, href: { pathname: '/alternate', params: { mode: 'mini' } } },
-  { label: 'Challenge a Friend', icon: 'people', tint: colors.orange, href: '/challenge' },
-  { label: 'Learn and Practice', icon: 'school', tint: colors.blue, href: '/learn' },
+  { label: 'Weekly Challenge', icon: 'trophy', tint: colors.accent, href: '/weekly' },
+  { label: 'Mini Sudoku', icon: 'grid', tint: colors.blue, href: { pathname: '/alternate', params: { mode: 'mini' } } },
+  { label: 'Challenge a Friend', icon: 'people', tint: colors.text, href: '/challenge' },
+  { label: 'Learn and Practice', icon: 'school', tint: colors.steel, href: '/learn' },
 ];
 
 /** Content never grows wider than this, so tablets and unfolded phones keep the phone layout. */
@@ -84,7 +84,7 @@ export default function HomeScreen() {
               <Text style={[styles.heroTitle, { fontSize: scaled(36), lineHeight: scaled(40) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Ready to</Text>
               <View style={styles.titleRow}>
                 <Text style={[styles.heroTitle, { fontSize: scaled(36), lineHeight: scaled(40) }]} numberOfLines={1}>play?</Text>
-                <Rays size={scaled(28)} color={colors.orange} />
+                <Rays size={scaled(28)} color={colors.sky} />
               </View>
             </View>
             <Pressable
@@ -122,7 +122,7 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.variantsCopy, pressed && styles.pressed]}>
             <View style={styles.titleRow}>
               <Text style={[styles.variantsTitle, { fontSize: scaled(23), lineHeight: scaled(26) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Sudoku</Text>
-              <Rays size={scaled(17)} color={colors.purple} />
+              <Rays size={scaled(17)} color={colors.accent} />
             </View>
             <Text style={[styles.variantsTitle, { fontSize: scaled(23), lineHeight: scaled(26) }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>Variants</Text>
           </Pressable>
@@ -148,9 +148,9 @@ export default function HomeScreen() {
           detailSize={scaled(15)}
           detail={`${levelsCleared} / ${levelsTotal} cleared`}
           spoken={`${levelsCleared} of ${levelsTotal} cleared`}
-          rays={colors.orange}
-          background={gradients.sun}
-          fallback={colors.yellow}
+          rays={colors.accent}
+          background={gradients.skyDeep}
+          fallback={colors.sky}
           height={bannerHeight}
           onPress={() => router.push('/levels')}>
           <LevelPath size={content * 0.62} style={styles.bannerArt} />
@@ -165,23 +165,23 @@ export default function HomeScreen() {
           fallback={colors.sky}
           height={bannerHeight}
           onPress={() => router.push('/daily')}>
-          <Hill size={content * 0.3} left={0.38} drop={0.7} stretch={2.4} color="#6DBB57" />
-          <Hill size={content * 0.3} left={-0.03} drop={0.74} stretch={2.2} color="#3F9142" />
-          <Hill size={content * 0.3} left={0.68} drop={0.66} stretch={2} color="#4FA046" />
+          <Hill size={content * 0.3} left={0.38} drop={0.7} stretch={2.4} color="#B9CCF7" />
+          <Hill size={content * 0.3} left={-0.03} drop={0.74} stretch={2.2} color="#9DB7F3" />
+          <Hill size={content * 0.3} left={0.68} drop={0.66} stretch={2} color="#ABC2F5" />
           <DeskCalendar size={content * 0.22} style={[styles.bannerArt, { right: content * 0.1, bottom: content * 0.012 }]} />
-          <Rays size={content * 0.055} color={colors.orange} style={[styles.bannerArt, { right: content * 0.035, bottom: bannerHeight * 0.42 }]} />
+          <Rays size={content * 0.055} color={colors.accent} style={[styles.bannerArt, { right: content * 0.035, bottom: bannerHeight * 0.42 }]} />
         </Banner>
 
         <PictureRow label="Speed Round" detail="1–10 minutes" artWidth={content * 0.3} onPress={() => router.push('/speed-round')}>
           <View style={styles.speedLines}>
-            <View style={[styles.speedLine, { width: 18, backgroundColor: colors.yellow }]} />
-            <View style={[styles.speedLine, { width: 28, backgroundColor: colors.orange }]} />
-            <View style={[styles.speedLine, { width: 14, backgroundColor: colors.yellow }]} />
+            <View style={[styles.speedLine, { width: 18, backgroundColor: colors.accentEdge }]} />
+            <View style={[styles.speedLine, { width: 28, backgroundColor: colors.accent }]} />
+            <View style={[styles.speedLine, { width: 14, backgroundColor: colors.accentEdge }]} />
           </View>
           <Stopwatch size={52} />
         </PictureRow>
         <PictureRow label="Your Puzzle" detail="Enter one to solve" artWidth={content * 0.3} onPress={() => router.push('/custom')}>
-          <Rays flip size={16} color={colors.purple} />
+          <Rays flip size={16} color={colors.accent} />
           <PencilTiles size={68} />
         </PictureRow>
 
@@ -298,7 +298,7 @@ function Banner({ label, detail, spoken, labelSize, detailSize, rays, background
   );
 }
 
-/** A green hill at the foot of a banner: a circle stretched sideways, with only its top showing. */
+/** A pale blue hill at the foot of a banner: a circle stretched sideways, with only its top showing. */
 function Hill({ size, left, drop, stretch, color }: { size: number; left: number; drop: number; stretch: number; color: string }) {
   return (
     <View
@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   rule: { width: 1.5, height: 24, borderRadius: 1, backgroundColor: colors.line },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  /** The cream bar shared by the saved games link, the picture rows and the footer. */
+  /** The white bar shared by the saved games link, the picture rows and the footer. */
   strip: {
     flexDirection: 'row', alignItems: 'center', borderRadius: 14, borderWidth: 1.5, borderColor: colors.line,
     backgroundColor: colors.surface, backgroundImage: gradients.panel, boxShadow: shadows.card,
@@ -367,8 +367,8 @@ const styles = StyleSheet.create({
   play: {
     minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     paddingHorizontal: spacing.md, borderRadius: 16,
-    backgroundColor: '#FBEEDA', backgroundImage: 'linear-gradient(180deg, #FFF8EA, #F6E4C8)',
-    borderBottomWidth: 3, borderBottomColor: '#D9C29C',
+    backgroundColor: '#F3F6FC', backgroundImage: 'linear-gradient(180deg, #FFFFFF, #E8EDF8)',
+    borderBottomWidth: 3, borderBottomColor: '#B9C5E0',
   },
   playLabel: { flexShrink: 1, fontWeight: '700', color: colors.text },
 
@@ -379,17 +379,17 @@ const styles = StyleSheet.create({
 
   variants: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, paddingLeft: spacing.lg,
-    borderRadius: 18, borderWidth: 1.5, borderColor: '#DDD2F6',
-    backgroundColor: colors.purpleSoft, backgroundImage: 'linear-gradient(180deg, #F0EAFD 0%, #E0D6F8 100%)', boxShadow: shadows.card,
+    borderRadius: 18, borderWidth: 1.5, borderColor: '#C9D7F8',
+    backgroundColor: colors.sky, backgroundImage: gradients.sky, boxShadow: shadows.card,
   },
   variantsNarrow: { paddingLeft: spacing.md, gap: 6 },
   variantsCopy: { flex: 1, minHeight: TOUCH, justifyContent: 'center' },
   variantsTitle: { flexShrink: 1, fontWeight: '700', color: colors.text },
-  variantsRule: { width: 1.5, alignSelf: 'stretch', marginVertical: spacing.sm, borderRadius: 1, backgroundColor: '#B9A6EA' },
+  variantsRule: { width: 1.5, alignSelf: 'stretch', marginVertical: spacing.sm, borderRadius: 1, backgroundColor: colors.accentEdge },
   variant: { alignItems: 'center', gap: 6 },
   variantPill: {
     alignSelf: 'stretch', minHeight: 22, justifyContent: 'center', marginHorizontal: -2, paddingHorizontal: 2, borderRadius: 11,
-    backgroundColor: '#FFF8EE', boxShadow: '0 1px 2px rgba(70, 50, 140, 0.18)',
+    backgroundColor: colors.surface, boxShadow: '0 1px 2px rgba(28, 45, 100, 0.16)',
   },
   variantLabel: { fontSize: 13, lineHeight: 17, fontWeight: '600', color: colors.text, textAlign: 'center' },
   variantLabelSmall: { fontSize: 11.5, lineHeight: 15 },
@@ -398,7 +398,7 @@ const styles = StyleSheet.create({
   bannerArt: { position: 'absolute', right: 0, bottom: 0 },
   bannerCopy: { alignSelf: 'flex-start', alignItems: 'flex-start', gap: spacing.xs, paddingLeft: spacing.lg, paddingVertical: spacing.sm },
   bannerLabel: { fontWeight: '700', color: colors.text },
-  bannerPill: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 13, backgroundColor: 'rgba(255, 249, 235, 0.9)' },
+  bannerPill: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 13, backgroundColor: 'rgba(255, 255, 255, 0.9)' },
   bannerDetail: { fontWeight: '500', color: colors.text },
 
   row: { minHeight: 62, gap: spacing.md, paddingRight: spacing.lg, overflow: 'hidden' },

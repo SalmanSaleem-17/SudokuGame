@@ -97,7 +97,7 @@ function resolveAds() {
   };
 }
 
-const LAUNCH_BACKGROUND = '#FBF1E6';
+const LAUNCH_BACKGROUND = '#FFFFFF';
 
 // WorkManager instantiates these generated Room databases and input mergers by reflection.
 // R8 removed their constructors in the version 2 release.

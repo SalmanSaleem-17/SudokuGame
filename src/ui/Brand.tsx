@@ -7,7 +7,7 @@ import { colors } from './theme';
 export const SPLASH_MARK = require('../../assets/splash-mark.png');
 
 /**
- * The game's wordmark: "Sudoku" in slanted navy letters over an orange stroke.
+ * The game's wordmark: "Sudoku" in slanted navy letters over a blue stroke.
  * `size` is the letter height in dp; the stroke scales with it.
  */
 export function Wordmark({ size = 44 }: { size?: number }) {
@@ -37,5 +37,5 @@ const styles = StyleSheet.create({
     transform: [{ skewX: '-9deg' }],
   },
   strokeWindow: { width: '84%', overflow: 'hidden', transform: [{ rotate: '-3deg' }] },
-  stroke: { position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: '50%', borderColor: colors.orange },
+  stroke: { position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: '50%', borderColor: colors.accent },
 });

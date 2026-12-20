@@ -13,7 +13,7 @@ const HOUSE_BANNER = require('../../assets/house-banner.png');
 /** Width over height of that picture. */
 const HOUSE_RATIO = 1200 / 375;
 /** The picture's own background, so its card has no seam while the picture loads. */
-const HOUSE_PAPER = '#FEF9F0';
+const HOUSE_PAPER = '#FFFFFF';
 
 /** An ad that has not arrived by now is given up on, so the slot never changes under a late tap. */
 const LOAD_TIMEOUT_MS = 8000;
@@ -66,7 +66,7 @@ export function BannerSlot() {
 }
 
 const styles = StyleSheet.create({
-  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1.5, borderTopColor: colors.line, backgroundColor: 'rgba(255, 248, 238, 0.6)' },
+  slot: { flex: 1, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1.5, borderTopColor: colors.line, backgroundColor: 'rgba(255, 255, 255, 0.6)' },
   ad: { alignItems: 'center', gap: 2 },
   adWaiting: { position: 'absolute', opacity: 0 },
   adLabel: { fontSize: 10, lineHeight: 13, fontWeight: '600', letterSpacing: 0.6, color: colors.textFaint },

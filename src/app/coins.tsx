@@ -89,14 +89,14 @@ export default function CoinsScreen() {
           style={styles.watch}
         />
         <Card style={styles.list}>
-          <Earn icon="flag" tint={colors.orange} label="Clear a level" detail="First clear of each level" coins={LEVEL_CLEAR_COINS} href="/levels" />
+          <Earn icon="flag" tint={colors.accent} label="Clear a level" detail="First clear of each level" coins={LEVEL_CLEAR_COINS} href="/levels" />
           <Earn icon="calendar" tint={colors.accent} label="Daily Puzzle" detail="Once a day" coins={DAILY_COINS} href="/daily" done={dailyDone} divided />
-          <Earn icon="ribbon" tint={colors.purple} label="Weekly Challenge" detail="All three stages" coins={WEEKLY_COINS} href="/weekly" done={weeklyDone} divided />
+          <Earn icon="ribbon" tint={colors.text} label="Weekly Challenge" detail="All three stages" coins={WEEKLY_COINS} href="/weekly" done={weeklyDone} divided />
         </Card>
 
         <Text style={styles.heading} accessibilityRole="header">Spend coins</Text>
         <View style={styles.pair}>
-          <Item icon="bulb" tint={colors.orange} name="Hint" stock={hintStock} price={HINT_COST}
+          <Item icon="bulb" tint={colors.accent} name="Hint" stock={hintStock} price={HINT_COST}
             note="After each game’s free hint" disabled={buying || coins < HINT_COST} onBuy={() => buy('hint')} />
           <Item icon="arrow-undo" tint={colors.accent} name="Extra undo" stock={undoStock} price={UNDO_COST}
             note={`After ${FREE_UNDOS} free undos in Play Now`} disabled={buying || coins < UNDO_COST} onBuy={() => buy('undo')} />
@@ -140,8 +140,8 @@ export default function CoinsScreen() {
             return (
               <View key={`${entry.type}${entry.ref}${entry.at}${index}`} style={[styles.row, index > 0 && styles.divided]} accessible
                 accessibilityLabel={`${label}, ${earned ? 'plus' : 'minus'} ${coinsText(entry.amount)}`}>
-                <View style={[styles.rowIcon, { backgroundColor: earned ? colors.accentSoft : colors.orangeSoft }]}>
-                  <Ionicons name={earned ? 'add' : 'remove'} size={20} color={earned ? colors.accent : colors.orangeDeep} />
+                <View style={[styles.rowIcon, { backgroundColor: earned ? colors.accentSoft : colors.steelSoft }]}>
+                  <Ionicons name={earned ? 'add' : 'remove'} size={20} color={earned ? colors.accent : colors.steel} />
                 </View>
                 <Text style={styles.rowLabel} numberOfLines={1}>{label}</Text>
                 <Text style={[styles.amount, !earned && styles.amountSpent]}>{earned ? '+' : '−'}{entry.amount}</Text>
@@ -170,7 +170,7 @@ function Earn({ icon, tint, label, detail, coins, href, done, divided }: {
       <Text style={styles.amount}>+{coins}</Text>
       {done ? (
         <View style={[styles.pill, styles.pillDone]} accessible accessibilityLabel={`${label}, done`}>
-          <Ionicons name="checkmark" size={15} color={colors.good} />
+          <Ionicons name="checkmark" size={15} color={colors.accent} />
           <Text style={[styles.pillLabel, styles.pillLabelDone]}>Done</Text>
         </View>
       ) : (
@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   balanceLabel: { fontSize: 18, lineHeight: 23, fontWeight: '600', color: '#DCE6FF' },
   balanceValue: { fontSize: 38, lineHeight: 45, fontWeight: '700', color: '#FFFFFF', fontVariant: ['tabular-nums'] },
 
-  watch: { borderWidth: 2, borderColor: colors.accent, backgroundColor: '#FFFDF8' },
+  watch: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface },
   list: { backgroundImage: gradients.panel },
   row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
   divided: { borderTopWidth: 1, borderTopColor: colors.line },
@@ -250,14 +250,14 @@ const styles = StyleSheet.create({
   rowLabel: { flexShrink: 1, flexGrow: 1, fontSize: 17, lineHeight: 22, fontWeight: '600', color: colors.text },
   rowDetail: { fontSize: 13, lineHeight: 17, color: colors.textDim },
   amount: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.accent, fontVariant: ['tabular-nums'] },
-  amountSpent: { color: colors.orangeDeep },
+  amountSpent: { color: colors.textDim },
   pill: {
     minHeight: 34, minWidth: 72, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: spacing.md,
-    borderRadius: 12, borderWidth: 2, borderColor: colors.accent, backgroundColor: '#FFFDF8',
+    borderRadius: 12, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface,
   },
-  pillDone: { borderColor: '#BFDDBF', backgroundColor: colors.goodSoft },
+  pillDone: { borderColor: colors.accentEdge, backgroundColor: colors.accentSoft },
   pillLabel: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: colors.accent },
-  pillLabelDone: { color: colors.good },
+  pillLabelDone: { color: colors.accent },
 
   pair: { flexDirection: 'row', gap: spacing.md },
   item: {
@@ -274,14 +274,14 @@ const styles = StyleSheet.create({
     minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderRadius: 12,
     backgroundColor: colors.accent, backgroundImage: gradients.primary, borderBottomWidth: 3, borderBottomColor: colors.accentDeep,
   },
-  buyOff: { backgroundColor: '#E6DDCE', backgroundImage: 'linear-gradient(180deg, #EAE1D2, #E2D8C7)', borderBottomColor: '#D3C7B3' },
+  buyOff: { backgroundColor: '#E1E6F0', backgroundImage: 'linear-gradient(180deg, #E6EAF3, #DCE2EE)', borderBottomColor: '#C9D1E2' },
   buyLabel: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.onAccent },
   buyLabelOff: { color: colors.textFaint },
   problem: { ...type.dim, color: colors.warn, textAlign: 'center' },
 
   themes: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderRadius: 18,
-    backgroundColor: colors.purpleSoft, backgroundImage: 'linear-gradient(180deg, #EEE7FD 0%, #DFD5F8 100%)', boxShadow: shadows.card,
+    backgroundColor: colors.sky, backgroundImage: gradients.sky, boxShadow: shadows.card,
   },
   themesCopy: { flex: 1 },
   themesTitle: { fontSize: 21, lineHeight: 26, fontWeight: '700', color: colors.text },
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   swatch: { width: 44, height: 44, flexDirection: 'row', flexWrap: 'wrap', borderWidth: 2, borderRadius: 7, overflow: 'hidden', marginLeft: -8, boxShadow: shadows.card },
   swatchCell: { width: '50%', height: '50%', alignItems: 'center', justifyContent: 'center' },
   swatchDigit: { fontSize: 12, lineHeight: 15, fontWeight: '700', includeFontPadding: false },
-  shop: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 12, borderWidth: 2, borderColor: colors.accent, backgroundColor: '#FFFDF8' },
+  shop: { minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 12, borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.surface },
   shopLabel: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: colors.accent },
 
   activityHeading: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: spacing.md },

@@ -782,7 +782,7 @@ const styles = StyleSheet.create({
   tintDotActive: { borderColor: colors.text },
   activePressed: { opacity: 0.85 },
   toolLabel: { fontSize: 11, fontWeight: '800', textAlign: 'center', includeFontPadding: false },
-  toolBadge: { maxWidth: '100%', paddingHorizontal: spacing.xs, paddingVertical: 1, borderRadius: 6, backgroundColor: '#E9DCC6' },
+  toolBadge: { maxWidth: '100%', paddingHorizontal: spacing.xs, paddingVertical: 1, borderRadius: 6, backgroundColor: '#DFE5F2' },
   toolBadgeActive: { backgroundColor: 'rgba(255, 255, 255, 0.28)' },
   toolBadgeQuiet: { backgroundColor: colors.bg },
   toolBadgeText: { fontSize: 9, fontWeight: '700', textAlign: 'center', includeFontPadding: false, fontVariant: ['tabular-nums'] },

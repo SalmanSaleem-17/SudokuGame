@@ -21,10 +21,10 @@ const TERMS_URL = 'https://salmansaleem.dev/terms/sudoku-studio';
 
 const palettes = {
   gameplay: { tint: '#1D4ADA', fill: '#EEF2FE', border: '#CBD7F8' },
-  comfort: { tint: '#2F8A3E', fill: '#EDF6EC', border: '#CBE3C8' },
-  appearance: { tint: '#D96508', fill: '#FEF2DE', border: '#F4D9AE' },
-  data: { tint: '#7A4DD4', fill: '#F3EDFC', border: '#D9CBF3' },
-  about: { tint: '#3B456B', fill: '#FFF8EE', border: '#EBDAC2' },
+  comfort: { tint: '#0B1440', fill: '#F1F4FB', border: '#D5DDEE' },
+  appearance: { tint: '#3F74EC', fill: '#EAF0FE', border: '#C6D5FA' },
+  data: { tint: '#6C789C', fill: '#F3F5FA', border: '#DCE2EE' },
+  about: { tint: '#3B456B', fill: '#FFFFFF', border: '#DEE4F0' },
 };
 
 /** Opens the system share sheet with a link to the game on Google Play. */
@@ -325,15 +325,15 @@ const styles = StyleSheet.create({
   hours: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, padding: spacing.md },
   hour: {
     flexGrow: 1, flexBasis: '22%', minHeight: TOUCH - 4, alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, backgroundColor: '#FFFDF8',
+    borderRadius: radius.sm, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface,
   },
   hourSelected: { borderColor: colors.accent, backgroundColor: colors.accent },
   hourLabel: { color: colors.text, fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   hourLabelSelected: { color: colors.onAccent },
   coinCard: {
-    backgroundColor: '#FEF0D2',
-    backgroundImage: 'linear-gradient(180deg, #FFEFCB 0%, #FEE0AC 100%)',
-    borderColor: '#F6DDAE',
+    backgroundColor: colors.accentSoft,
+    backgroundImage: 'linear-gradient(180deg, #E9EEFF 0%, #D6DFFB 100%)',
+    borderColor: '#C3D1F7',
   },
   coinAction: {
     minHeight: 72,
@@ -346,7 +346,7 @@ const styles = StyleSheet.create({
   coinIcon: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.orange,
+    backgroundColor: colors.accent,
     width: 39,
     height: 39,
     borderRadius: radius.md,
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
   coinSubtitle: { ...type.dim, fontSize: 12, lineHeight: 17 },
   coinCount: {
     color: colors.text,
-    backgroundColor: '#FFFDF8',
+    backgroundColor: colors.surface,
     borderRadius: radius.sm,
     paddingVertical: spacing.xs,
     paddingHorizontal: spacing.sm,

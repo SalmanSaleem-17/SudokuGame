@@ -15,11 +15,11 @@ export const BOARD_PALETTES = {
     hintCell: '#322C44', hint: '#D0B8FA',
   },
   light: {
-    frame: '#0B1440', line: '#A9ABBC', cell: '#FFFCF5', alternate: '#FBF3E6',
+    frame: '#0B1440', line: '#AEB5CA', cell: '#FFFFFF', alternate: '#EEF3FD',
     peer: '#E7EEFD', match: '#C7DFFC', selected: '#1D4ADA', selection: '#0B1440',
     selectedText: '#FFFFFF', selectedError: '#FFD3CC', text: '#0B1440', entry: '#1D4ADA',
     matchText: '#0B2F8F', notes: '#5B6283', error: '#B3261E', errorCell: '#FDE1DC',
-    hintCell: '#EAE2FB', hint: '#5B34C2',
+    hintCell: '#D9DEFF', hint: '#2A3FB5',
   },
   contrast: {
     frame: '#FFFFFF', line: '#A6A6A6', cell: '#000000', alternate: '#101010',

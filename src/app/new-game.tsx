@@ -16,10 +16,10 @@ import { Text } from '../ui/Text';
 import { colors, gradients, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
 
 const DIFFICULTIES: Record<Difficulty, { detail: string; tint: string; icon: IconName }> = {
-  easy: { detail: 'Find the only spot for a number.', tint: '#4FA046', icon: 'leaf' },
-  medium: { detail: 'Find the only number that fits or the only spot left.', tint: '#F9B62E', icon: 'star' },
-  hard: { detail: 'Narrow the options and find pairs.', tint: colors.purple, icon: 'diamond' },
-  expert: { detail: 'Use triples and X-Wings.', tint: colors.orange, icon: 'ribbon' },
+  easy: { detail: 'Find the only spot for a number.', tint: '#86A8F3', icon: 'leaf' },
+  medium: { detail: 'Find the only number that fits or the only spot left.', tint: colors.blue, icon: 'star' },
+  hard: { detail: 'Narrow the options and find pairs.', tint: colors.accent, icon: 'diamond' },
+  expert: { detail: 'Use triples and X-Wings.', tint: colors.text, icon: 'ribbon' },
 };
 
 const TIMERS = [0, 5, 10, 15] as const;

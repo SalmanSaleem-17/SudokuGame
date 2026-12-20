@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Rays } from './art';
 import { SPLASH_MARK, Wordmark } from './Brand';
 import { Text } from './Text';
-import { colors, gradients, spacing } from './theme';
+import { colors, spacing } from './theme';
 
 interface StartupSplashProps {
   /** Saved data and the typeface are loaded, so the game can open. */
@@ -25,7 +25,6 @@ const BAR = 112;
 /** The bar takes this long to reach most of its length, then finishes as soon as the game is ready. */
 const FILL_MS = 900;
 const FINISH_MS = 180;
-const WARM_GREY = '#756B5E';
 
 /**
  * Shown while saved data loads. The mark sits exactly where the native launch screen draws it,
@@ -134,17 +133,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.bg,
-    backgroundImage: gradients.screen,
   },
   mark: { width: '100%', height: '100%' },
   /** The soft blue shadow under the mark. It has the mark's own shape, so only its shadow shows. */
   glow: { ...StyleSheet.absoluteFill, backgroundColor: colors.accent, boxShadow: '0 12px 26px rgba(29, 74, 218, 0.3)' },
   rays: { position: 'absolute' },
   words: { position: 'absolute', top: '100%', alignItems: 'center', paddingHorizontal: spacing.xl },
-  tagline: { marginTop: spacing.md, fontSize: 17, lineHeight: 23, fontWeight: '500', color: WARM_GREY, textAlign: 'center' },
+  tagline: { marginTop: spacing.md, fontSize: 17, lineHeight: 23, fontWeight: '500', color: colors.textFaint, textAlign: 'center' },
   taglineCompact: { marginTop: spacing.sm, fontSize: 15, lineHeight: 20 },
   foot: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: spacing.md },
-  track: { width: BAR, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: '#E8DCC6' },
+  track: { width: BAR, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: '#DCE3F1' },
   fill: { width: BAR, height: 6, borderRadius: 3, backgroundColor: colors.accent },
-  offline: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: WARM_GREY },
+  offline: { fontSize: 15, lineHeight: 20, fontWeight: '500', color: colors.textFaint },
 });

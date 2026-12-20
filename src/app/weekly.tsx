@@ -15,7 +15,7 @@ import { useAppActive, useScreenFocused } from '../ui/hooks';
 import { Text } from '../ui/Text';
 import { colors, gradients, radius, shadows, spacing, type } from '../ui/theme';
 
-const STAGE_PAWNS = ['green', 'orange', 'red'] as const;
+const STAGE_PAWNS = ['sky', 'blue', 'navy'] as const;
 
 function weekRange(weekKey: string): string {
   const monday = parseDateKey(weekKey);
@@ -145,7 +145,7 @@ export default function WeeklyScreen() {
                   </View>
                 </View>
                 <Ionicons name={done ? 'checkmark-circle' : current ? 'chevron-forward' : 'lock-closed'}
-                  size={done ? 26 : 22} color={done ? colors.good : current ? colors.accent : colors.textFaint} />
+                  size={done ? 26 : 22} color={done || current ? colors.accent : colors.textFaint} />
               </View>
             );
           })}
@@ -189,8 +189,8 @@ const styles = StyleSheet.create({
   progress: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   progressLabel: { ...type.heading, fontSize: 18, flexShrink: 1 },
   dots: { flexDirection: 'row', gap: spacing.md },
-  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#EADCC6' },
-  dotDone: { backgroundColor: colors.orange, backgroundImage: gradients.gold },
+  dot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: '#DCE3F1' },
+  dotDone: { backgroundColor: colors.accent, backgroundImage: gradients.primary },
   stageList: { gap: spacing.sm },
   stage: {
     minHeight: 72, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm,

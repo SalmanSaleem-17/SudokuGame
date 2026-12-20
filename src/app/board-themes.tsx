@@ -224,13 +224,13 @@ const styles = StyleSheet.create({
   },
   caption: {
     minHeight: 46, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center', gap: 2,
-    paddingHorizontal: spacing.xs, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: '#F8ECDA',
+    paddingHorizontal: spacing.xs, paddingVertical: 4, borderRadius: radius.sm, backgroundColor: colors.surfaceHigh,
   },
   captionSelected: { backgroundColor: colors.accent, backgroundImage: gradients.primary },
   name: { color: colors.text, fontSize: 14, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
   nameSelected: { color: colors.onAccent },
   price: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  priceText: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: colors.orangeDeep, fontVariant: ['tabular-nums'] },
+  priceText: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: colors.accent, fontVariant: ['tabular-nums'] },
 
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.overlay },
   sheet: {

@@ -74,7 +74,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab, insets }: B
 const styles = StyleSheet.create({
   bar: {
     backgroundColor: colors.surface, borderTopWidth: 1.5, borderTopColor: colors.line,
-    boxShadow: '0 -2px 8px rgba(133, 94, 38, 0.1)',
+    boxShadow: '0 -2px 8px rgba(28, 45, 100, 0.08)',
   },
   row: { flexDirection: 'row', width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: spacing.xs },
   tab: { flex: 1, minHeight: TOUCH + 16, alignItems: 'center', justifyContent: 'center', paddingVertical: 5 },

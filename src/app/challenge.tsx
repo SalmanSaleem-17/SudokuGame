@@ -190,7 +190,7 @@ export default function ChallengeScreen() {
         <View style={styles.invite}>
           <View style={styles.pawns} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Pawn color="blue" size={74} />
-            <Pawn color="orange" size={60} style={styles.pawnBehind} />
+            <Pawn color="steel" size={60} style={styles.pawnBehind} />
           </View>
           <View style={styles.inviteCopy}>
             <Text style={styles.inviteTitle} accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>Challenge a friend</Text>
@@ -307,12 +307,12 @@ const styles = StyleSheet.create({
   headingTitle: { flex: 1 },
   codeBox: {
     padding: spacing.md, gap: spacing.xs, marginVertical: spacing.xs, borderWidth: 1,
-    borderColor: colors.line, borderRadius: radius.md, backgroundColor: '#FFFDF8',
+    borderColor: colors.line, borderRadius: radius.md, backgroundColor: colors.surface,
   },
   code: { ...type.body, color: colors.accent, fontWeight: '700', fontVariant: ['tabular-nums'] },
   input: {
     ...type.body, fontFamily: FONT, minHeight: 56, maxHeight: 148, padding: spacing.md, textAlignVertical: 'top', borderWidth: 1.5,
-    borderRadius: radius.sm, borderColor: colors.lineStrong, backgroundColor: '#FFFDF8',
+    borderRadius: radius.sm, borderColor: colors.lineStrong, backgroundColor: colors.surface,
   },
   inputError: { borderColor: colors.warn },
   error: { ...type.dim, color: colors.warn },

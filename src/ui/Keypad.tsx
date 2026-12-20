@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     includeFontPadding: false, fontVariant: ['tabular-nums'],
   },
   digitStacked: { fontSize: 23, lineHeight: 25 },
-  digitNotes: { fontSize: 22, lineHeight: 25, color: '#FFE3A6' },
+  digitNotes: { fontSize: 22, lineHeight: 25, color: '#BFD2FF' },
   digitDone: { color: '#7E8BB8' },
   digitActive: { color: colors.onAccent },
   count: {
@@ -127,5 +127,5 @@ const styles = StyleSheet.create({
   },
   countCorner: { position: 'absolute', end: 6, bottom: 5 },
   countDone: { backgroundColor: '#AEBBE6', color: '#3D4C86' },
-  countActive: { backgroundColor: '#B95506', color: colors.onAccent },
+  countActive: { backgroundColor: colors.accent, color: colors.onAccent },
 });

@@ -33,16 +33,16 @@ import { Text } from '../ui/Text';
 import { colors, gameControlSurfaces, gradients, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
 
 const modeVisuals: Record<AlternateMode, { icon: IconName; tint: string; accent: string }> = {
-  'mini-4': { icon: 'grid-outline', tint: colors.good, accent: colors.goodSoft },
+  'mini-4': { icon: 'grid-outline', tint: colors.accent, accent: colors.accentSoft },
   'mini-6': { icon: 'apps-outline', tint: colors.blue, accent: colors.blueSoft },
   diagonal: { icon: 'close-outline', tint: colors.blue, accent: colors.blueSoft },
-  killer: { icon: 'calculator-outline', tint: colors.orangeDeep, accent: colors.orangeSoft },
-  irregular: { icon: 'extension-puzzle-outline', tint: colors.purple, accent: colors.purpleSoft },
-  thermo: { icon: 'thermometer-outline', tint: colors.orangeDeep, accent: colors.orangeSoft },
+  killer: { icon: 'calculator-outline', tint: colors.text, accent: colors.surfaceHigh },
+  irregular: { icon: 'extension-puzzle-outline', tint: colors.steel, accent: colors.steelSoft },
+  thermo: { icon: 'thermometer-outline', tint: colors.accent, accent: colors.accentSoft },
   arrow: { icon: 'trending-up-outline', tint: colors.blue, accent: colors.blueSoft },
-  kropki: { icon: 'ellipse-outline', tint: colors.orangeDeep, accent: colors.orangeSoft },
-  'anti-knight': { icon: 'shield-outline', tint: colors.purple, accent: colors.purpleSoft },
-  sandwich: { icon: 'reorder-three-outline', tint: colors.good, accent: colors.goodSoft },
+  kropki: { icon: 'ellipse-outline', tint: colors.text, accent: colors.surfaceHigh },
+  'anti-knight': { icon: 'shield-outline', tint: colors.steel, accent: colors.steelSoft },
+  sandwich: { icon: 'reorder-three-outline', tint: colors.accent, accent: colors.accentSoft },
 };
 
 const MINI: AlternateMode[] = ['mini-4', 'mini-6'];
@@ -565,7 +565,7 @@ function AlternatePlay({ mode, round, onEnter, onUndo, onRestart, onQuit, quitti
         )}
         {classic?.paused && !failed && !finished ? (
           <Card style={[styles.notice, styles.pausedCard]}>
-            <Ionicons name="pause-circle" size={46} color={colors.orange} />
+            <Ionicons name="pause-circle" size={46} color={colors.accent} />
             <Text style={type.heading} accessibilityRole="header">Game paused</Text>
             <Button variant="primary" label="Resume" icon="play" disabled={classic.restarting || quitting} onPress={togglePause} />
             {!restartOpen && (

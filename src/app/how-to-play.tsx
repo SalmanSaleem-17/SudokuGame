@@ -147,7 +147,7 @@ function ClassicHowToPlay() {
 }
 
 function ExampleBoard({ lesson }: { lesson: Lesson }) {
-  // The lessons always use the game's own cream board, whatever theme the player's boards use.
+  // The lessons always use the game's own light board, whatever theme the player's boards use.
   const palette = BOARD_PALETTES.light;
   const marks: readonly number[] = lesson.mark;
   const target = 'target' in lesson ? lesson.target : -1;
@@ -179,8 +179,8 @@ function ExampleBoard({ lesson }: { lesson: Lesson }) {
 const styles = StyleSheet.create({
   tour: { flex: 1, width: '100%', maxWidth: TOUR_MAX_WIDTH, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
   segments: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl },
-  segment: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#D9D0C3' },
-  segmentFilled: { backgroundColor: colors.orangeDeep },
+  segment: { flex: 1, height: 7, borderRadius: 4, backgroundColor: '#D5DCEB' },
+  segmentFilled: { backgroundColor: colors.accent },
   // The content keeps the space between the segments and the buttons; longer text scrolls inside it.
   scroll: { flex: 1 },
   cardContent: { flexGrow: 1, paddingVertical: spacing.sm, gap: spacing.md },
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
   digit: { fontSize: 34, lineHeight: 40, fontWeight: '700', includeFontPadding: false },
   notes: { fontSize: 14, fontWeight: '600' },
   variantBoard: { alignItems: 'center', marginVertical: spacing.sm },
-  captionBox: { borderLeftWidth: 5, borderLeftColor: colors.orangeDeep, borderRadius: 6, backgroundColor: '#F7EAD8', paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
+  captionBox: { borderLeftWidth: 5, borderLeftColor: colors.accent, borderRadius: 6, backgroundColor: colors.surfaceHigh, paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   caption: { ...type.body, fontSize: 16 },
   actions: { flexDirection: 'row', gap: spacing.md },
   action: { flex: 1 },
