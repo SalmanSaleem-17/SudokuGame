@@ -6,7 +6,7 @@ Sudoku Vault: Logical Puzzles
 
 ## Short description (80 max)
 
-Offline Sudoku with 120 levels, daily puzzles, step-by-step hints and themes.
+Offline Sudoku: 120 levels, 8 variants, daily puzzles, hints and board themes.
 
 ## Full description (4000 max)
 
@@ -19,12 +19,18 @@ Sudoku Vault is a clean Sudoku game that works completely offline. Open it and p
 • Every difficulty has its own time limit and mistake limit
 • Out of mistakes or time? An optional ad lets you keep going
 
+8 SUDOKU VARIANTS
+• Diagonal, Killer and Irregular Sudoku
+• New: Thermo, Arrow, Kropki, Anti-Knight and Sandwich Sudoku
+• Every variant has its own step-by-step rules guide on a real board
+• 48 variant puzzles, each with exactly one solution
+
 PUZZLES FOR EVERY MOOD
 • Play Now: quick 4x4 and 6x6 boards, or full 9x9 Hard and Expert puzzles
-• 550 verified 9x9 puzzles and dozens of small boards, each with exactly one solution
-• Variants: Diagonal, Killer and Irregular Sudoku
+• 550 verified 9x9 puzzles, each with exactly one solution
 • Speed Round: score as many correct digits as you can in 1 to 10 minutes
 • Enter your own puzzle from a newspaper or book and solve it with the same tools
+• Challenge a Friend: send a puzzle code through any messaging app and compare times, with no account and no server
 
 A NEW PUZZLE EVERY DAY
 • One Daily Puzzle for each calendar date, plus a three-stage Weekly Challenge
@@ -36,29 +42,32 @@ HINTS THAT TEACH
 • Step-by-step hints explain the reasoning before placing anything
 • Hints cover singles, locked candidates, pairs, triples, X-Wing, Swordfish and XY-Wing
 • Every 9x9 game includes one free hint
-• Free practice drills and technique packs, and a review of the mistakes you made
+• A Learn section with the tutorial, free practice drills, technique packs and the variant guides
+• A review of the mistakes you made
 
-REWARDS FOR PLAYING
-• Earn hint credits from daily puzzles, streaks, level milestones and badges
-• A daily gift of hint credits, and double the credits from a win, each with one optional ad
+COINS AND REWARDS
+• Start with 40 coins, and earn more for clearing levels, the Daily Puzzle, streaks, the Weekly Challenge and badges
+• Spend coins on extra hints, extra undos and board themes
+• Want more? Watch an optional ad for coins, or to double the coins from a win
 • 18 badges to unlock, and a player level that grows with every puzzle you solve
+• Your Progress shows your level position, streaks, play time and best times
 
 COMFORTABLE TO PLAY
 • Pencil notes, one-tap fill of all notes, and colour marks for cells
 • Smart notes, undo and redo, and number-first entry
-• 12 board themes: 3 free, including light and high-contrast boards, and 9 more to unlock with one optional ad each
+• 18 board themes: 3 free, including light and high-contrast boards, and 15 more to unlock with coins
+• See any theme on a full board before you choose it
 • Optional timer and mistake feedback
 • Your game is saved automatically, so you can stop and resume any time
 
 FAIR AND PRIVATE
-• No banner ads and no ads between puzzles
-• Ads are optional videos that only play when you ask for one
+• No ads over the board, and no ad ever interrupts a puzzle
+• Video ads are optional and only play when you ask for one
+• A small banner may appear after you clear a level
 • No puzzle, level or mode is locked behind an ad
 • Your progress stays on your device, and you can save a backup file yourself
 
-Challenge a Friend lets you send a puzzle code through any messaging app and compare times, with no account and no server.
-
-Sudoku Vault is free. Hint credits are stored only on your device and are lost if you uninstall the app.
+Sudoku Vault is free. Coins and the themes you unlock are stored only on your device and are lost if you uninstall the app.
 
 Questions or feedback: contact@salmansaleem.dev
 
@@ -71,9 +80,10 @@ Questions or feedback: contact@salmansaleem.dev
 
 Suggested order:
 1. A 9x9 puzzle in progress with a cell selected
-2. The Levels screen
-3. The hint panel open, showing an explanation
-4. Home screen
-5. Daily Puzzle calendar
-6. Board Themes screen
-7. Results screen with stars and rewards
+2. Home screen
+3. The Sudoku Variants screen
+4. The Levels screen
+5. The hint panel open, showing an explanation
+6. The Challenges screen
+7. Board Themes, with a theme shown on a full board
+8. Level Cleared, with stars and coins
