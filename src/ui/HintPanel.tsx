@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { COINS_PER_REWARD, RewardOutcome } from '../ads/rewardController';
 import { techniqueDisplayName } from '../game/drills';
@@ -12,6 +12,7 @@ import { useStore } from '../state/store';
 import { Button } from './controls';
 import { TOUCH, colors, gradients, radius, spacing, type } from './theme';
 import { Text } from './Text';
+import { useFontScale } from './viewport';
 
 interface HintPanelProps {
   session: Session;
@@ -73,7 +74,7 @@ export function HintPanel({ session, width, onOverlay, onApply, onClose, onPract
   const [stepIndex, setStepIndex] = useState(0);
   const [revealing, setRevealing] = useState(false);
   const [revealError, setRevealError] = useState<string | null>(null);
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useFontScale();
   const inline = width >= 296 * Math.max(1, fontScale);
 
   const offer = useMemo(() => evaluateHint(session, { coins, hints: hintStock }), [session, coins, hintStock]);

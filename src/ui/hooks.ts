@@ -1,12 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, useWindowDimensions } from 'react-native';
+import { AppState } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { SessionSlot } from '../game/session';
 import { appStore, clock } from '../state/app';
 import { formatTime } from '../state/clock';
+import { fitBoard } from './boardFit';
+import { useViewport } from './viewport';
 
 /** True while the app is in the foreground. */
 export function useAppActive(): boolean {
@@ -57,11 +59,9 @@ export function useClockLabel(
 
 /** Largest square board that fits beside the given vertical chrome. */
 export function useBoardSize(reservedHeight: number, horizontalGutter = 8): number {
-  const { width, height } = useWindowDimensions();
+  const viewport = useViewport();
   const insets = useSafeAreaInsets();
-  const byWidth = width - insets.left - insets.right - horizontalGutter * 2;
-  const byHeight = height - insets.top - insets.bottom - reservedHeight;
-  return Math.floor(Math.min(byWidth, 560, Math.max(252, byHeight)));
+  return fitBoard(viewport, insets, reservedHeight, horizontalGutter);
 }
 
 type HapticKind = 'tap' | 'warn' | 'success';

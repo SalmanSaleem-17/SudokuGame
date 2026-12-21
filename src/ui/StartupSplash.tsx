@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Image, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Rays } from './art';
 import { SPLASH_MARK, Wordmark } from './Brand';
 import { Text } from './Text';
 import { colors, spacing } from './theme';
+import { useViewport } from './viewport';
 
 interface StartupSplashProps {
   /** Saved data and the typeface are loaded, so the game can open. */
@@ -31,7 +32,7 @@ const FINISH_MS = 180;
  * so nothing jumps; the wordmark, the tagline and the loading bar then fade in around it.
  */
 export function StartupSplash({ ready, fontsReady, onBrandReady, onDone, reducedMotion }: StartupSplashProps) {
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useViewport();
   const insets = useSafeAreaInsets();
   const laidOut = useRef(false);
   const brandReady = useRef(false);

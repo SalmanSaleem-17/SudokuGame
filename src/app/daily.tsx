@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DAILY_POOL } from '../data/pool';
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -17,6 +17,7 @@ import { Button, Card, HelpButton, Screen } from '../ui/controls';
 import { useAppActive, useScreenFocused } from '../ui/hooks';
 import { Text } from '../ui/Text';
 import { colors, gradients, radius, spacing, TOUCH, type } from '../ui/theme';
+import { useViewport } from '../ui/viewport';
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -25,7 +26,7 @@ const longDate = (key: string) =>
 
 export default function DailyScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const session = useStore(appStore, (s) => s.sessions.daily);
   const completedList = useStore(appStore, (s) => s.dailyCompleted);
   const streakDays = useStore(appStore, (s) => s.streakDays);

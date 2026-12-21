@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ENABLED_DIFFICULTIES } from '../data/pool';
 import { DIFFICULTY_NAMES, Difficulty } from '../engine/grader';
@@ -14,6 +14,7 @@ import { PuzzleBlock, Rays, Tile } from '../ui/art';
 import { Button, Chip, HelpButton, Screen, type IconName } from '../ui/controls';
 import { Text } from '../ui/Text';
 import { colors, gradients, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
+import { useViewport } from '../ui/viewport';
 
 const DIFFICULTIES: Record<Difficulty, { detail: string; tint: string; icon: IconName }> = {
   easy: { detail: 'Find the only spot for a number.', tint: '#86A8F3', icon: 'leaf' },
@@ -42,7 +43,7 @@ export default function NewGameScreen() {
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startInProgress = useRef(false);
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   // Four choices fit side by side on every phone except the very narrowest.
   const twoColumns = width < 330;
   const miniMode = challengeSetup ? null : miniModeForDifficulty(difficulty);

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { isPremiumTheme, themePrice } from '../game/coins';
 import { BOARD_THEMES, FREE_BOARD_THEMES, isThemeAvailable, type BoardTheme } from '../game/settings';
@@ -13,6 +13,7 @@ import { Button, IconButton, Screen } from '../ui/controls';
 import { Text } from '../ui/Text';
 import { ThemeBoard } from '../ui/ThemeBoard';
 import { colors, gradients, radius, shadows, spacing, type, useReducedMotion } from '../ui/theme';
+import { useViewport } from '../ui/viewport';
 
 /** A 3 × 3 corner of a board with a few digits on it. */
 const PREVIEW = ['5', '', '3', '', '7', '', '9', '', '1'] as const;
@@ -92,7 +93,7 @@ interface ThemePreviewProps {
 /** One theme on a full 9 × 9 board, over the list, with the button that uses it or buys it. */
 function ThemePreview({ theme, inUse, owned, coins, onClose, onGetCoins }: ThemePreviewProps) {
   const reducedMotion = useReducedMotion();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useViewport();
   const [buying, setBuying] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const name = BOARD_THEME_NAMES[theme];

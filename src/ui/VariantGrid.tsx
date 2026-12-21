@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ALTERNATE_MODES } from '../game/alternate';
 import { VARIANT_MODES, type VariantMode } from '../game/variantGuides';
 import { VariantPreview } from './art';
 import { Text } from './Text';
 import { colors, gradients, shadows, spacing } from './theme';
+import { useViewport } from './viewport';
 
 /** Content never grows wider than this, so tablets and unfolded phones keep the phone layout. */
 const MAX_WIDTH = 520;
@@ -33,7 +34,7 @@ const CLASSIC_DIGITS = [8, 3, 6, 4, 1, 9, 7, 2, 5];
 /** Every way to play beyond a plain board: Classic Sudoku on top, then a card for each variant. */
 export function VariantGrid() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const content = Math.min(width, MAX_WIDTH) - spacing.lg * 2;
   const card = (content - GAP) / 2;
   const preview = Math.round(card * 0.66);

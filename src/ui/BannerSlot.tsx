@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { AdBanner, isBannerConfigured } from '../ads/AdBanner';
 import { appStore } from '../state/app';
 import { useStore } from '../state/store';
 import { Text } from './Text';
 import { colors, shadows, spacing } from './theme';
+import { useViewport } from './viewport';
 
 /** The game's own banner, shown while no ad is on screen: "Sudoku, Classic & 8 variants, Play Now". */
 const HOUSE_BANNER = require('../../assets/house-banner.png');
@@ -24,7 +25,7 @@ const LOAD_TIMEOUT_MS = 8000;
  */
 export function BannerSlot() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const canRequestAds = useStore(appStore, (s) => s.ads.canRequestAds);
   const wanted = canRequestAds && isBannerConfigured();
   const [status, setStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');

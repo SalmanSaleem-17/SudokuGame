@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, Platform, Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Share, StyleSheet, TextInput, View } from 'react-native';
 
 import {
   type ChallengeScore,
@@ -16,6 +16,7 @@ import { OwnChallengeScoreError } from '../storage/repository';
 import { Button, Card } from './controls';
 import { TOUCH, colors, gradients, radius, spacing, type } from './theme';
 import { Text } from './Text';
+import { useFontScale } from './viewport';
 
 export function formatChallengeTime(ms: number): string {
   return `${formatTime(ms)}.${String(ms % 1000).padStart(3, '0')}`;
@@ -174,7 +175,7 @@ export function ChallengeResults({ score }: { score: ChallengeScore }) {
 }
 
 function Comparison({ score, friend }: { score: ChallengeScore; friend: ChallengeScore }) {
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useFontScale();
   const difference = friend.timeMs - score.timeMs;
   const headline = difference === 0 ? 'It’s a tie' : difference > 0 ? 'You were faster' : 'Your friend was faster';
 

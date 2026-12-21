@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { dateKeyOf } from '../../game/daily';
 import { WEEKLY_DIFFICULTIES, localWeekKey, weeklyProgress } from '../../game/events';
@@ -11,6 +11,7 @@ import { HelpButton, Screen } from '../../ui/controls';
 import { useAppActive, useScreenFocused } from '../../ui/hooks';
 import { Text } from '../../ui/Text';
 import { colors, gradients, shadows, spacing } from '../../ui/theme';
+import { useViewport } from '../../ui/viewport';
 
 /** Content never grows wider than this, so tablets and unfolded phones keep the phone layout. */
 const MAX_WIDTH = 480;
@@ -18,7 +19,7 @@ const MAX_WIDTH = 480;
 /** The Challenges section of the bottom bar: every way to play that is more than a plain game. */
 export default function ChallengesScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const daily = useStore(appStore, (s) => s.sessions.daily);
   const dailyCompleted = useStore(appStore, (s) => s.dailyCompleted);
   const weeklyCompleted = useStore(appStore, (s) => s.weeklyCompleted);

@@ -14,6 +14,7 @@ import { useStore } from '../state/store';
 import { StartupSplash } from '../ui/StartupSplash';
 import { Text } from '../ui/Text';
 import { FONT, colors, spacing, type, useReducedMotion } from '../ui/theme';
+import { ViewportProvider } from '../ui/viewport';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -67,26 +68,29 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      {!ready || !introDone ? (
-        <StartupSplash ready={ready} fontsReady={fontsReady} onBrandReady={hideSplash} onDone={finishIntro} reducedMotion={reducedMotion} />
-      ) : (
-        <View style={styles.root} onLayout={hideSplash}>
-          {loadError ? (
-            <View style={styles.center}>
-              <Text style={[type.heading, styles.errorTitle]}>Saved data could not be opened</Text>
-              <Text style={[type.dim, styles.message]}>{loadError}</Text>
-            </View>
-          ) : (
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: colors.bg },
-                animation: reducedMotion ? 'none' : 'fade',
-              }}
-            />
-          )}
-        </View>
-      )}
+      {/* Every screen takes its size from this measurement, never from the reported window size. */}
+      <ViewportProvider>
+        {!ready || !introDone ? (
+          <StartupSplash ready={ready} fontsReady={fontsReady} onBrandReady={hideSplash} onDone={finishIntro} reducedMotion={reducedMotion} />
+        ) : (
+          <View style={styles.root} onLayout={hideSplash}>
+            {loadError ? (
+              <View style={styles.center}>
+                <Text style={[type.heading, styles.errorTitle]}>Saved data could not be opened</Text>
+                <Text style={[type.dim, styles.message]}>{loadError}</Text>
+              </View>
+            ) : (
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: colors.bg },
+                  animation: reducedMotion ? 'none' : 'fade',
+                }}
+              />
+            )}
+          </View>
+        )}
+      </ViewportProvider>
     </SafeAreaProvider>
   );
 }

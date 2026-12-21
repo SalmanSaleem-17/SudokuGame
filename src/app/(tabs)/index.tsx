@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { type Href, useRouter } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ALTERNATE_MODES } from '../../game/alternate';
 import { dateKeyOf } from '../../game/daily';
@@ -16,6 +16,7 @@ import { useScreenFocused } from '../../ui/hooks';
 import { Motion } from '../../ui/Motion';
 import { Text } from '../../ui/Text';
 import { colors, gradients, radius, shadows, spacing, TOUCH, type, useReducedMotion } from '../../ui/theme';
+import { useViewport } from '../../ui/viewport';
 
 const VARIANTS: { mode: VariantKind; label: string }[] = [
   { mode: 'diagonal', label: 'Diagonal' },
@@ -36,7 +37,7 @@ const MAX_WIDTH = 480;
 export default function HomeScreen() {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const classic = useStore(appStore, (s) => s.sessions.classic);
   const mini = useStore(appStore, (s) => s.miniClassic);
   const daily = useStore(appStore, (s) => s.sessions.daily);
@@ -54,7 +55,7 @@ export default function HomeScreen() {
   // Large type follows the width too, between a readable minimum and the designed size.
   const scaled = (size: number) => Math.round(Math.min(size, Math.max(size * 0.74, (content / 358) * size)));
   // The four shortcuts and the gaps between them shrink on narrow phones so the row never runs off the screen.
-  const shortcut = content < 300 ? 38 : content < 344 ? 40 : 44;
+  const shortcut = content < 264 ? 34 : content < 300 ? 38 : content < 344 ? 40 : 44;
   const narrow = content < 344;
   const bannerHeight = Math.round(content * 0.26);
   const thumb = Math.floor(content * 0.175);
@@ -69,7 +70,7 @@ export default function HomeScreen() {
     <Screen back={false}>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <Wordmark size={content < 300 ? 31 : content < 344 ? 36 : 40} />
+          <Wordmark size={content < 264 ? 27 : content < 300 ? 31 : content < 344 ? 36 : 40} />
           <View style={[styles.shortcuts, content < 300 ? styles.shortcutsTight : content < 344 && styles.shortcutsClose]}>
             <Shortcut size={shortcut} art={<CoinIcon size={Math.round(shortcut * 0.56)} />} label={`Coins, ${coins}`} onPress={() => router.push('/coins')} />
             <Shortcut size={shortcut} glyph="?" label="How to Play" onPress={() => router.push('/how-to-play')} />

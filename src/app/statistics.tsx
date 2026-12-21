@@ -24,6 +24,7 @@ import { useAppActive, useScreenFocused } from '../ui/hooks';
 import { Text } from '../ui/Text';
 import { colors, gradients, shadows, spacing, type } from '../ui/theme';
 import { useCompletionHistory } from '../ui/useCompletionHistory';
+import { useViewport } from '../ui/viewport';
 
 interface DifficultySummary {
   solved: number;
@@ -52,6 +53,7 @@ const RECENT_GAMES = 4;
 
 export default function ProgressScreen() {
   const router = useRouter();
+  const { width } = useViewport();
   const levelStars = useStore(appStore, (state) => state.levelStars);
   const boardLevel = useStore(appStore, (state) => state.sessions.level);
   const miniLevel = useStore(appStore, (state) => state.miniLevel);
@@ -85,9 +87,10 @@ export default function ProgressScreen() {
   const listed = variants && [...variants].sort((a, b) => Number(b.started) - Number(a.started) || b.progress - a.progress).slice(0, VARIANT_ROWS);
   const openLevels = () => router.push({ pathname: '/levels', params: { difficulty: position.difficulty } });
 
-  // The four level chips: the one before the next level, the next level, and the two after.
-  const firstChip = position.next === null ? 0 : Math.max(1, Math.min(position.next - 1, LEVEL_COUNT - 3));
-  const chips = position.next === null ? [] : [0, 1, 2, 3].map((offset) => firstChip + offset).filter((level) => level <= LEVEL_COUNT);
+  // The level chips: the one before the next level, the next level, and the two after. A narrow screen has room for three.
+  const chipCount = width < 312 ? 3 : 4;
+  const firstChip = position.next === null ? 0 : Math.max(1, Math.min(position.next - 1, LEVEL_COUNT - (chipCount - 1)));
+  const chips = position.next === null ? [] : Array.from({ length: chipCount }, (_, offset) => firstChip + offset).filter((level) => level <= LEVEL_COUNT);
 
   return (
     <Screen title="Your Progress">

@@ -195,7 +195,7 @@ function Item({ icon, tint, name, stock, price, note, disabled, onBuy }: {
         <View style={styles.itemCopy}>
           <Text style={styles.itemName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{name}</Text>
           <View style={styles.stock}>
-            <Text style={styles.stockLabel} numberOfLines={1}>{stock} available</Text>
+            <Text style={styles.stockLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{stock} available</Text>
           </View>
         </View>
       </View>
@@ -267,7 +267,7 @@ const styles = StyleSheet.create({
   itemTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   itemCopy: { flex: 1, gap: 4, alignItems: 'flex-start' },
   itemName: { fontSize: 19, lineHeight: 24, fontWeight: '700', color: colors.text },
-  stock: { paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.accentSoft },
+  stock: { maxWidth: '100%', paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: 10, backgroundColor: colors.accentSoft },
   stockLabel: { fontSize: 13, lineHeight: 17, fontWeight: '700', color: colors.accentPressed },
   itemNote: { flexGrow: 1, fontSize: 13, lineHeight: 17, color: colors.textDim },
   buy: {

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { getPuzzle } from '../data/pool';
 import { DIFFICULTY_NAMES } from '../engine/grader';
@@ -23,6 +23,7 @@ import { Button, Card, type IconName, Screen } from '../ui/controls';
 import { Motion } from '../ui/Motion';
 import { Text } from '../ui/Text';
 import { colors, gradients, radius, spacing, type, useReducedMotion } from '../ui/theme';
+import { useViewport } from '../ui/viewport';
 
 /**
  * The lesson most relevant to a puzzle, taken from its verified solution path: the
@@ -41,7 +42,7 @@ export default function ResultsScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const router = useRouter();
   const reducedMotion = useReducedMotion();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   // The picture scales with the screen, within limits.
   const art = Math.round(Math.min(Math.max(Math.min(width, 520) * 0.5, 150), 210));
   const [completion, setCompletion] = useState<Completion | null | undefined>(undefined);
@@ -242,7 +243,7 @@ interface LevelClearedProps {
  */
 function LevelCleared({ completion, level, rewards, lesson, reducedMotion }: LevelClearedProps) {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   // Height left for the trophy, known once the screen has been laid out.
   const [room, setRoom] = useState<number | null>(null);
   const art = room === null ? 0 : Math.round(Math.max(64, Math.min(room, Math.min(width, 520) * 0.6, 236)));

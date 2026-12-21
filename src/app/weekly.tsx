@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { DIFFICULTY_NAMES } from '../engine/grader';
 import { parseDateKey } from '../game/daily';
@@ -14,6 +14,7 @@ import { Button, Card, HelpButton, Screen } from '../ui/controls';
 import { useAppActive, useScreenFocused } from '../ui/hooks';
 import { Text } from '../ui/Text';
 import { colors, gradients, radius, shadows, spacing, type } from '../ui/theme';
+import { useViewport } from '../ui/viewport';
 
 const STAGE_PAWNS = ['sky', 'blue', 'navy'] as const;
 
@@ -28,7 +29,7 @@ function weekRange(weekKey: string): string {
 
 export default function WeeklyScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const session = useStore(appStore, (s) => s.sessions.weekly);
   const completions = useStore(appStore, (s) => s.weeklyCompleted);
   const ready = useStore(appStore, (s) => s.ready);

@@ -1,11 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ALTERNATE_MODES } from '../game/alternate';
 import type { AlternateMode } from '../game/alternateRules';
 import { Text } from './Text';
 import { colors, gradients, radius, shadows, spacing, type } from './theme';
+import { useViewport } from './viewport';
 
 type MiniMode = Extract<AlternateMode, 'mini-4' | 'mini-6'>;
 const MINI: MiniMode[] = ['mini-4', 'mini-6'];
@@ -13,7 +14,7 @@ const MINI: MiniMode[] = ['mini-4', 'mini-6'];
 /** The two mini boards to choose from. */
 export function ModePicker() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   // The small board in each card scales with the screen, within limits.
   const preview = Math.round(Math.min(Math.max((Math.min(width, 520) - spacing.lg * 4) * 0.44, 104), 176));
   return (

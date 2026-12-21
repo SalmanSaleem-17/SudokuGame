@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { type ReactNode, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { isVariantMode, variantGuide, type VariantMode } from '../game/variantGuides';
 import { AlternateBoard } from '../ui/AlternateBoard';
@@ -8,6 +8,7 @@ import { BOARD_PALETTES } from '../ui/boardTheme';
 import { Button, Screen } from '../ui/controls';
 import { Text } from '../ui/Text';
 import { colors, spacing, type } from '../ui/theme';
+import { useViewport } from '../ui/viewport';
 
 const LESSONS = [
   { title: 'Fill the empty cells', body: 'The bold digits are clues. Fill the spaces so every row, column, and box uses each digit once.', mark: [1, 6, 9, 14], caption: 'Mini Sudoku uses 1–4. Classic uses 1–9.' },
@@ -84,7 +85,7 @@ function Tour({ screenTitle, step, titles, body, caption, illustration, extra, o
 /** The guide for one Sudoku variant, shown on a real board of that variant. */
 function VariantHowToPlay({ mode }: { mode: VariantMode }) {
   const router = useRouter();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useViewport();
   const guide = useMemo(() => variantGuide(mode), [mode]);
   const [step, setStep] = useState(0);
   const card = guide.cards[step];

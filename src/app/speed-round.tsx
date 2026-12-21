@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   DEFAULT_SPEED_OPTIONS, EMPTY_SPEED_PROGRESS, SPEED_EXTENSION_MS, SPEED_PROGRESS_KEY, canExtendSpeedRound, createSpeedClock,
@@ -24,6 +24,7 @@ import { haptic, useAppActive, useBoardSize, useScreenFocused } from '../ui/hook
 import { SpeedOptionsPicker } from '../ui/SpeedOptionsPicker';
 import { colors, radius, shadows, spacing, TOUCH, type } from '../ui/theme';
 import { Text } from '../ui/Text';
+import { useViewport } from '../ui/viewport';
 
 const EMPTY_NOTES: readonly number[] = new Array(81).fill(0);
 const NO_ERRORS: ReadonlySet<number> = new Set<number>();
@@ -48,7 +49,7 @@ export default function SpeedRoundScreen() {
   const [feedback, setFeedback] = useState('Tap an empty square, then a digit');
   const selectedCell = useRef<number | null>(null);
   const boardSize = useBoardSize(342, 16);
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   // The picture scales with the screen, within limits.
   const art = Math.round(Math.min(Math.max(Math.min(width, 592) * 0.34, 104), 150));
   const appActive = useAppActive();

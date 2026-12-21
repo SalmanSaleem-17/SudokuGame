@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { drillsOf } from '../../data/pool';
 import { DRILL_TECHNIQUES } from '../../engine/pool';
@@ -14,6 +14,7 @@ import { Screen } from '../../ui/controls';
 import { PRACTICE_STYLES, PracticePreview } from '../../ui/PracticePreview';
 import { Text } from '../../ui/Text';
 import { colors, gradients, shadows, spacing } from '../../ui/theme';
+import { useViewport } from '../../ui/viewport';
 
 /** Content never grows wider than this, so tablets and unfolded phones keep the phone layout. */
 const MAX_WIDTH = 520;
@@ -26,7 +27,7 @@ const PACKS_DETAIL = `${packNames.slice(0, -1).join(', ')} & ${packNames[packNam
 /** The Learn section of the bottom bar: the tutorial, practice drills, technique packs and the variant guides. */
 export default function LearnScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useViewport();
   const content = Math.min(width, MAX_WIDTH) - spacing.lg * 2;
   const [guidesOpen, setGuidesOpen] = useState(false);
 
@@ -162,6 +163,8 @@ const styles = StyleSheet.create({
   heroCopy: { flex: 1, gap: spacing.md, alignItems: 'flex-start' },
   heroTitle: { fontSize: 27, lineHeight: 32, fontWeight: '700', color: colors.text },
   heroButton: {
+    // Never wider than the card, so a narrow screen shrinks the label instead of cutting the button off.
+    maxWidth: '100%',
     minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingLeft: spacing.lg, paddingRight: spacing.md,
     borderRadius: 14, backgroundColor: colors.accent, backgroundImage: gradients.primary,
     borderBottomWidth: 3, borderBottomColor: colors.accentDeep, boxShadow: shadows.blue,
