@@ -118,3 +118,12 @@ export function walletEntryLabel({ type, ref }: Pick<WalletEntry, 'type' | 'ref'
   // An ad attempt has a random id of its own.
   return 'Rewarded ad';
 }
+
+/** A balance short enough to fit inside a shortcut button: 950, 1.2k, 12k, 1.2M. */
+export function shortCoins(coins: number): string {
+  const value = Math.max(0, Math.floor(coins));
+  const short = (n: number, unit: string) => `${n < 10 ? Math.floor(n * 10) / 10 : Math.floor(n)}${unit}`;
+  if (value < 1000) return String(value);
+  if (value < 1_000_000) return short(value / 1000, 'k');
+  return short(value / 1_000_000, 'M');
+}

@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ALTERNATE_MODES } from '../../game/alternate';
+import { shortCoins } from '../../game/coins';
 import { dateKeyOf } from '../../game/daily';
 import { LEVEL_COUNT } from '../../game/levels';
 import { listPlayNowSaves } from '../../game/savedGames';
@@ -72,7 +73,20 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <Wordmark size={content < 264 ? 27 : content < 300 ? 31 : content < 344 ? 36 : 40} />
           <View style={[styles.shortcuts, content < 300 ? styles.shortcutsTight : content < 344 && styles.shortcutsClose]}>
-            <Shortcut size={shortcut} art={<CoinIcon size={Math.round(shortcut * 0.56)} />} label={`Coins, ${coins}`} onPress={() => router.push('/coins')} />
+            <Shortcut
+              size={shortcut}
+              art={
+                // The balance sits inside the button, under the coin, so it can be read at a glance.
+                <View style={styles.coinStack}>
+                  <CoinIcon size={Math.round(shortcut * 0.42)} />
+                  <Text allowFontScaling={false} numberOfLines={1} style={[styles.coinCount, { fontSize: Math.round(shortcut * 0.27), lineHeight: Math.round(shortcut * 0.32) }]}>
+                    {shortCoins(coins)}
+                  </Text>
+                </View>
+              }
+              label={`Coins, ${coins}`}
+              onPress={() => router.push('/coins')}
+            />
             <Shortcut size={shortcut} glyph="?" label="How to Play" onPress={() => router.push('/how-to-play')} />
             <Shortcut size={shortcut} icon="stats-chart" label="Your Progress" onPress={() => router.push('/statistics')} />
             <Shortcut size={shortcut} icon="trophy" label="Achievements" onPress={() => router.push('/achievements')} />
@@ -355,6 +369,8 @@ const styles = StyleSheet.create({
   shortcuts: { flexDirection: 'row', gap: spacing.sm, flexShrink: 0 },
   shortcutsClose: { gap: 6 },
   shortcutsTight: { gap: spacing.xs },
+  coinStack: { alignItems: 'center', justifyContent: 'center', gap: 1 },
+  coinCount: { fontWeight: '700', color: colors.accentPressed, includeFontPadding: false, fontVariant: ['tabular-nums'] },
   shortcut: { alignItems: 'center', justifyContent: 'center', borderRadius: 13, backgroundColor: colors.surfaceHigh },
   shortcutGlyph: { fontWeight: '700', color: colors.text, includeFontPadding: false },
 

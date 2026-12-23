@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { puzzlesOf } from '../src/data/pool';
-import { FREE_UNDOS, HINT_COST, STARTING_COINS, THEME_PRICES, UNDO_COST, isPremiumTheme, themePrice } from '../src/game/coins';
+import { FREE_UNDOS, HINT_COST, STARTING_COINS, THEME_PRICES, UNDO_COST, isPremiumTheme, shortCoins, themePrice } from '../src/game/coins';
 import {
   LEVEL_EXTRA_TIME_SEC, MAX_EXTRA_TIME, applyBoardContinue, applyMiniContinue, boardContinueOffer, formatExtraTime, miniContinueOffer,
 } from '../src/game/continue';
@@ -397,5 +397,20 @@ describe('ad rewards in the app', () => {
     expect(await extend()).toEqual({ kind: 'failed', reason: 'grant-error' });
     expect(granted).toHaveLength(1);
     db.close();
+  });
+});
+
+describe('shortCoins', () => {
+  it('keeps a balance short enough for the home screen coin button', () => {
+    expect(shortCoins(0)).toBe('0');
+    expect(shortCoins(40)).toBe('40');
+    expect(shortCoins(999)).toBe('999');
+    expect(shortCoins(1000)).toBe('1k');
+    expect(shortCoins(1250)).toBe('1.2k');
+    expect(shortCoins(9999)).toBe('9.9k');
+    expect(shortCoins(12_500)).toBe('12k');
+    expect(shortCoins(999_999)).toBe('999k');
+    expect(shortCoins(1_500_000)).toBe('1.5M');
+    expect(shortCoins(-5)).toBe('0');
   });
 });
