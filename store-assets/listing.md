@@ -1,73 +1,77 @@
-# Google Play store listing: Sudoku Vault: Logical Puzzles
+# Google Play store listing: Sudoku Variants: Killer & More
 
 ## App name (30 max)
 
-Sudoku Vault: Logical Puzzles
+Sudoku Variants: Killer & More
 
 ## Short description (80 max)
 
-Offline Sudoku: 120 levels, 8 variants, daily puzzles, hints and board themes.
+Classic Sudoku offline: daily puzzle, 120 levels, hints & brain training
 
 ## Full description (4000 max)
 
-Sudoku Vault is a clean Sudoku game that works completely offline. Open it and play. There is no account to create and nothing to sign in to.
+Sudoku Variants is a free Sudoku puzzle game with Classic Sudoku, Killer Sudoku and 7 more variants. Play offline, with no account and no sign-in. Solve a new daily Sudoku, climb 120 levels from easy to expert, and learn real solving techniques with step-by-step hints.
 
-120 LEVELS TO CLIMB
+Whether you are new to Sudoku or a logic puzzle expert, there is always a puzzle for you.
+
+★ 9 WAYS TO PLAY SUDOKU
+• Classic Sudoku: 550 verified 9x9 puzzles, each with exactly one solution
+• Killer Sudoku: use cage totals to find the digits
+• Diagonal, Irregular (Jigsaw), Thermo, Arrow, Kropki, Anti-Knight and Sandwich Sudoku
+• Every variant has a step-by-step rules guide on a real board
+• 48 variant puzzles, each with exactly one solution
+
+★ 120 LEVELS, EASY TO EXPERT
 • 30 levels each for Easy, Medium, Hard and Expert
-• Easy levels on 4x4 boards, Medium on 6x6, Hard and Expert on full 9x9 boards
-• Beat the clock: up to 3 stars per level for fast solving
+• Easy on 4x4, Medium on 6x6, Hard and Expert on full 9x9 boards
+• Earn up to 3 stars per level for fast solving
 • Every difficulty has its own time limit and mistake limit
 • Out of mistakes or time? An optional ad lets you keep going
 
-8 SUDOKU VARIANTS
-• Diagonal, Killer and Irregular Sudoku
-• New: Thermo, Arrow, Kropki, Anti-Knight and Sandwich Sudoku
-• Every variant has its own step-by-step rules guide on a real board
-• 48 variant puzzles, each with exactly one solution
-
-PUZZLES FOR EVERY MOOD
-• Play Now: quick 4x4 and 6x6 boards, or full 9x9 Hard and Expert puzzles
-• 550 verified 9x9 puzzles, each with exactly one solution
-• Speed Round: score as many correct digits as you can in 1 to 10 minutes
-• Enter your own puzzle from a newspaper or book and solve it with the same tools
-• Challenge a Friend: send a puzzle code through any messaging app and compare times, with no account and no server
-
-A NEW PUZZLE EVERY DAY
-• One Daily Puzzle for each calendar date, plus a three-stage Weekly Challenge
-• A calendar of completed days, and you can go back and play days you missed
-• Build a daily streak, and repair a missed day with an optional ad
+★ DAILY SUDOKU AND WEEKLY CHALLENGE
+• A new Daily Puzzle every day, plus a three-stage Weekly Challenge
+• Build a daily streak, and earn bonus coins every 7th day in a row
+• Missed a day? Play it from the calendar, or repair your streak with an optional ad
 • An optional daily reminder, sent from your own device
 
-HINTS THAT TEACH
-• Step-by-step hints explain the reasoning before placing anything
-• Hints cover singles, locked candidates, pairs, triples, X-Wing, Swordfish and XY-Wing
+★ HINTS THAT TEACH YOU
+• Hints explain the reasoning before placing anything
+• Learn singles, locked candidates, pairs, triples, X-Wing, Swordfish and XY-Wing
 • Every 9x9 game includes one free hint
-• A Learn section with the tutorial, free practice drills, technique packs and the variant guides
-• A review of the mistakes you made
+• Learn section: tutorial, free practice drills, technique packs and variant guides
+• Review the mistakes you made
 
-COINS AND REWARDS
-• Start with 40 coins, and earn more for clearing levels, the Daily Puzzle, streaks, the Weekly Challenge and badges
+★ MORE WAYS TO PLAY
+• Play Now: quick 4x4 and 6x6 boards, or full 9x9 Hard and Expert puzzles
+• Speed Round: place as many correct digits as you can in 1 to 10 minutes
+• Your Puzzle: enter a Sudoku from a newspaper or book and solve it with the same tools
+• Challenge a Friend: send a puzzle code through any messaging app and compare times
+
+★ COINS, BADGES AND REWARDS
+• Start with 40 coins. Earn more from levels, the Daily Puzzle, streaks, the Weekly Challenge and badges
 • Spend coins on extra hints, extra undos and board themes
-• Want more? Watch an optional ad for coins, or to double the coins from a win
-• 18 badges to unlock, and a player level that grows with every puzzle you solve
-• Your Progress shows your level position, streaks, play time and best times
+• Watch an optional ad for coins, or to double the coins from a win
+• 18 badges to unlock and a player level that grows with every puzzle you solve
+• Your Progress shows your level, streaks, play time and best times
 
-COMFORTABLE TO PLAY
-• Pencil notes, one-tap fill of all notes, and colour marks for cells
+★ COMFORTABLE TO PLAY
+• Pencil notes, one-tap fill of all notes and colour marks
 • Smart notes, undo and redo, and number-first entry
 • 18 board themes: 3 free, including light and high-contrast boards, and 15 more to unlock with coins
-• See any theme on a full board before you choose it
+• Preview any theme on a full board before you choose it
 • Optional timer and mistake feedback
-• Your game is saved automatically, so you can stop and resume any time
+• Auto-save: stop and resume any time
 
-FAIR AND PRIVATE
+★ FAIR AND PRIVATE
 • No ads over the board, and no ad ever interrupts a puzzle
 • Video ads are optional and only play when you ask for one
 • A small banner may appear after you clear a level
 • No puzzle, level or mode is locked behind an ad
-• Your progress stays on your device, and you can save a backup file yourself
+• Works offline. Your progress stays on your device, and you can save a backup file yourself
 
-Sudoku Vault is free. Coins and the themes you unlock are stored only on your device and are lost if you uninstall the app.
+Train your brain, one cell at a time. Download Sudoku Variants and start your daily Sudoku habit today.
+
+Note: coins and unlocked themes are stored only on your device and are lost if you uninstall the app.
 
 Questions or feedback: contact@salmansaleem.dev
 

@@ -12,7 +12,7 @@ export const SPLASH_MARK = require('../../assets/splash-mark.png');
  */
 export function Wordmark({ size = 44 }: { size?: number }) {
   return (
-    <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="Sudoku Vault">
+    <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="Sudoku Variants">
       <Text allowFontScaling={false} style={[styles.letters, { fontSize: size, lineHeight: size * 1.14 }]}>Sudoku</Text>
       {/* Only the lower edge of a wide ellipse shows, which draws a shallow curved stroke. */}
       <View style={[styles.strokeWindow, { height: size * 0.17, marginTop: -size * 0.1 }]}>

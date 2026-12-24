@@ -29,7 +29,7 @@ const palettes = {
 
 /** Opens the system share sheet with a link to the game on Google Play. */
 function shareGame() {
-  void Share.share({ title: 'Sudoku Vault', message: `Play Sudoku Vault with me: ${STORE_URL}` }).catch(() => undefined);
+  void Share.share({ title: 'Sudoku Variants', message: `Play Sudoku Variants with me: ${STORE_URL}` }).catch(() => undefined);
 }
 
 function openUrl(url: string) {
@@ -52,7 +52,7 @@ export default function SettingsScreen() {
   const setReminder = async (reminder: boolean, reminderHour = settings.reminderHour) => {
     setReminderNote(null);
     if (reminder && !(await requestReminderPermission())) {
-      setReminderNote('Notifications are turned off for Sudoku Vault. Allow them in your phone settings to use the reminder.');
+      setReminderNote('Notifications are turned off for Sudoku Variants. Allow them in your phone settings to use the reminder.');
       updateSettings({ reminder: false });
       return;
     }
@@ -196,7 +196,7 @@ export default function SettingsScreen() {
         <SettingsGroup title="About and privacy" palette={palettes.about} onLayout={openAbout ? layoutAbout : undefined}>
           <ActionRow label="How to Play" icon="book-outline" onPress={() => router.push('/how-to-play')} />
           <Divider />
-          <ActionRow label="Share Sudoku Vault" icon="share-social-outline" onPress={shareGame} />
+          <ActionRow label="Share Sudoku Variants" icon="share-social-outline" onPress={shareGame} />
           <Divider />
           {privacyOptionsRequired && (
             <>

@@ -99,16 +99,16 @@ export default function ChallengeScreen() {
     setActionError('');
     try {
       await Share.share({
-        title: 'Sudoku Vault challenge',
+        title: 'Sudoku Variants challenge',
         message: [
-          'Try my Sudoku Vault challenge',
+          'Try my Sudoku Variants challenge',
           `${DIFFICULTY_NAMES[selected.puzzle.difficulty]} · ${describeChallengeRules(selected.rules)}`,
           '',
           selected.code,
           '',
-          'Open Challenge a Friend in Sudoku Vault and paste this message.',
+          'Open Challenge a Friend in Sudoku Variants and paste this message.',
           '',
-          `Get Sudoku Vault: ${STORE_URL}`,
+          `Get Sudoku Variants: ${STORE_URL}`,
         ].join('\n'),
       });
     } catch {

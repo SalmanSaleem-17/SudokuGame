@@ -227,7 +227,7 @@ function readBackup(value: unknown): BackupData {
   const text = (v: unknown) => typeof v === 'string';
   const whole = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   if (!data || typeof data !== 'object' || data.app !== 'sudoku-studio') {
-    throw new InvalidBackupError('This file is not a Sudoku Vault backup.');
+    throw new InvalidBackupError('This file is not a Sudoku Variants backup.');
   }
   if (!whole(data.schema) || data.schema > SCHEMA_VERSION) {
     throw new InvalidBackupError('This backup was made by a newer version of the app. Update the app and try again.');

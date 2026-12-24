@@ -110,8 +110,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const ads = resolveAds();
   const expo: ExpoConfig = {
     ...config,
-    // The name under the icon. The store title is "Sudoku Vault: Logical Puzzles", set in the Play Console.
-    name: 'Sudoku Vault',
+    // The name under the icon. The store title is "Sudoku Variants: Killer & More", set in the Play Console.
+    name: 'Sudoku Variants',
     // The slug, scheme and package are from the game's first name. They identify the EAS project and the
     // published app, so they stay as they are.
     slug: 'sudoku-studio',

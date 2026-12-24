@@ -1,4 +1,4 @@
-# Sudoku Vault: Logical Puzzles
+# Sudoku Variants: Killer & More
 
 Offline-first Sudoku for Android, built with Expo SDK 58, React Native 0.88 and TypeScript.
 No accounts, no backend. The only feature that uses the network is the optional rewarded ad.

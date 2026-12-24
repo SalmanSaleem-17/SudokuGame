@@ -177,7 +177,7 @@ export function StartupSplash({ ready, fontsReady, onBrandReady, onDone, reduced
     <View
       style={styles.launch}
       accessible
-      accessibilityLabel="Loading Sudoku Vault"
+      accessibilityLabel="Loading Sudoku Variants"
       accessibilityState={{ busy: true }}
       onLayout={() => setLaidOut(true)}>
       {/* The native launch screen is plain white, so the wash fades in rather than appearing at once. */}
